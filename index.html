@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#015B52">
+  <meta name="description" content="医学微生物学本科课程学习工作站，支持知识检索、章节笔记、背诵、练习、错题和学习打卡。">
+  <title>医学微生物学 AI 智能学习工作站</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./data/chapters.js"></script>
+  <script defer src="./data/topics.js"></script>
+  <script defer src="./data/questions.js"></script>
+  <script defer src="./js/store.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到内容</a>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#home">
+      <span class="brand-icon" data-icon="microscope"></span>
+      <span><strong>医学微生物学</strong><small>AI 智能学习工作站</small></span>
+    </a>
+    <nav id="nav" aria-label="工作站导航"></nav>
+    <div class="sidebar-bottom">
+      <a href="#study/backup"><span data-icon="database"></span>数据备份</a>
+      <p><span class="local-dot"></span>学习数据存于本浏览器</p>
+    </div>
+  </aside>
+  <button class="scrim" id="scrim" type="button" aria-label="关闭导航" hidden></button>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menu" class="icon-button menu-button" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar" data-icon="menu"></button>
+        <span class="crumb-root">学习工作站</span>
+        <span class="crumb-divider" data-icon="chevron"></span>
+        <span id="breadcrumb">工作台</span>
+      </div>
+      <time class="today" id="today"></time>
+    </header>
+    <main id="main" class="main" tabindex="-1"></main>
+    <footer class="footer">
+      <span>医学微生物学 AI 智能学习工作站</span>
+      <span>本科课程学习项目 · <a href="https://www.pmphmall.com/gdsdetail/653275-331872" target="_blank" rel="noopener noreferrer">教材目录来源</a></span>
+    </footer>
+  </div>
+  <div id="notice" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">请启用 JavaScript 以使用学习工作站。</p></noscript>
+</body>
+</html>
