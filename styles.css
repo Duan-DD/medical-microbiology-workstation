@@ -189,6 +189,7 @@ progress::-webkit-progress-value { background: linear-gradient(90deg, var(--teal
 progress::-moz-progress-bar { background: linear-gradient(90deg, var(--teal-900), var(--teal-700), var(--teal-600), var(--teal-500), var(--teal-400), var(--teal-300)); }
 .memory-card h2 { margin: 7px 0 4px; }
 .memory-card .actions, .review-card .actions { margin-top: 12px; }
+.memory-answer { margin-top: 13px; }
 .answer-box { border: 1px solid var(--line); border-radius: 10px; background: var(--teal-50); padding: 12px 15px; margin: 11px 0; }
 .answer-box ul { padding-left: 21px; }
 .answer-box .definitions { margin: 4px 0; }

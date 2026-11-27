@@ -255,25 +255,23 @@
   }
   function memoryResults() {
     const data = store.data;
-    const { chapter, filter, view, open } = state.memory;
-    const found = topics.filter(topic => (!chapter || String(topic.chapter) === chapter) &&
+    const { chapter, filter, view } = state.memory;
+    const found = topics.filter(topic => (matchesChapter(chapter, topic.chapter)) &&
       (!filter || (filter === "favorites" ? data.favorites[topic.id] : data.mastery[topic.id] !== "known")));
     if (!found.length) return empty("layers", "当前筛选下没有知识点", "可更换章节或调整查看范围。");
     return found.map(topic => {
       const known = data.mastery[topic.id] === "known";
       const recorded = data.mastery[topic.id] === "unknown";
       const saved = Boolean(data.favorites[topic.id]);
-      const visible = open.has(topic.id);
       return `<article class="panel pad memory-card">
         <div class="section-line"><div class="chips">${badge(chapterLabel(topic.chapter))}${badge(known ? "已掌握" : recorded ? "未掌握" : "待学习")}</div>
           <button type="button" class="icon-button favorite" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏"} ${escape(topic.title)}" data-action="favorite" data-id="${topic.id}">${icon("bookmark")}</button>
         </div>
         <h2>${escape(topic.title)}</h2><p class="muted">${escape(topic.summary)}</p>
-        <div class="answer-box" id="memory-${topic.id}" ${visible ? "" : "hidden"}>
+        <div class="answer-box memory-answer" id="memory-${topic.id}">
           ${view === "memory" ? `<ul>${topic.memory.map(point => `<li>${escape(point)}</li>`).join("")}</ul>` : `<dl class="definitions">${sections(topic)}</dl>`}
         </div>
         <div class="actions">
-          <button type="button" class="button secondary" aria-expanded="${visible}" aria-controls="memory-${topic.id}" data-action="memory-reveal" data-id="${topic.id}">${icon("eye")}${visible ? "隐藏答案" : "显示答案"}</button>
           <button type="button" class="button outline" data-action="mastery" data-id="${topic.id}" data-value="known" aria-pressed="${known}">已掌握</button>
           <button type="button" class="button outline" data-action="mastery" data-id="${topic.id}" data-value="unknown" aria-pressed="${recorded}">未掌握</button>
         </div>
@@ -282,9 +280,9 @@
   }
   function memory() {
     const data = stats();
-    return `${heading("知识点背诵版", "先尝试回忆，再打开答案核对。可切换背诵版和理解版。")}
+    return `${heading("知识点背诵版", "直接查看背诵考点。切换理解版可查看定义、特点和机制。")}
       <div class="panel pad filters">
-        <label class="field grow">教材章节<select id="memory-chapter">${chapterOptions(state.memory.chapter)}</select></label>
+        <label class="field grow">复习范围<select id="memory-chapter">${chapterOptions(state.memory.chapter, topics)}</select></label>
         <label class="field">查看范围<select id="memory-filter">
           ${[["", "全部知识点"], ["pending", "仅未掌握"], ["favorites", "仅收藏"]].map(([id, label]) => `<option value="${id}" ${state.memory.filter === id ? "selected" : ""}>${label}</option>`).join("")}
         </select></label>
@@ -637,13 +635,6 @@
       const { id } = button.dataset;
       const next = !store.data.favorites[id];
       save(data => { if (next) data.favorites[id] = true; else delete data.favorites[id]; }, next ? "已添加收藏。" : "已取消收藏。");
-      updateRegion("#memory-results", memoryResults(), button);
-    },
-    "memory-reveal"(button) {
-      const { id } = button.dataset;
-      const { open } = state.memory;
-      if (open.has(id)) open.delete(id);
-      else open.add(id);
       updateRegion("#memory-results", memoryResults(), button);
     },
     mastery(button) {
