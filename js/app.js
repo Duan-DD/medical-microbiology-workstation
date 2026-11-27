@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { chapterGroups, studyTopics: topics, studyQuestions: questions, quickQuestions, studyStore: store } = window;
+  const { chapterGroups, chapterPriorities, studyTopics: topics, studyQuestions: questions, quickQuestions, studyStore: store } = window;
   const modules = [
     ["ask", "教材知识问答", "message", "输入问题，从本地知识库检索相关知识与解释。", "开始提问"],
     ["notes", "知识点整理", "book", "按教材章节浏览知识点，整理自己的学习笔记。", "浏览章节"],
@@ -11,6 +11,10 @@
   ];
   const pages = new Map([["home", "工作台"], ...modules.map(([key, label]) => [key, label])]);
   const chapterTitles = new Map(chapterGroups.flatMap(group => group.chapters));
+  const priorityLabels = { core: "主线必看", reinforce: "重点巩固" };
+  const priorityGroups = Object.entries(chapterPriorities).map(([key, ids]) => [key, new Set(ids)]);
+  const chapterPriority = new Map(priorityGroups.flatMap(([key, ids]) => [...ids].map(id => [id, key])));
+  const reviewOrder = [...chapterPriority.keys(), ...[...chapterTitles.keys()].filter(id => !chapterPriority.has(id))];
   const typeNames = { single: "单选题", multiple: "多选题", truefalse: "判断题", short: "简答题" };
   const levelNames = { basic: "基础", medium: "进阶", advanced: "挑战" };
   const icons = {
@@ -55,9 +59,22 @@
     if (key.startsWith("appendix-")) return `附录 ${key.split("-")[1]} · ${title}`;
     return title;
   }
-  function chapterOptions(current = "") {
-    return `<option value="">全部章节</option>${chapterGroups.map(group => `<optgroup label="${escape(group.title)}">
-      ${group.chapters.map(([id]) => `<option value="${id}" ${String(id) === current ? "selected" : ""}>${escape(chapterLabel(id))}</option>`).join("")}
+  function matchesChapter(scope, chapter) {
+    if (!scope) return true;
+    return Object.hasOwn(priorityLabels, scope) ? chapterPriority.get(chapter) === scope : String(chapter) === scope;
+  }
+  function chapterOptions(current = "", items) {
+    const option = (id, label) => `<option value="${id}" ${String(id) === current ? "selected" : ""}>${escape(label)}</option>`;
+    const count = scope => items.filter(item => matchesChapter(scope, item.chapter)).length;
+    const priorities = items ? `<optgroup label="按复习顺序">
+      ${priorityGroups.map(([key]) => option(key, `${priorityLabels[key]}（${count(key)}）`)).join("")}
+    </optgroup>` : "";
+    return `<option value="">全部章节</option>${priorities}${chapterGroups.map(group => `<optgroup label="${escape(group.title)}">
+      ${group.chapters.map(([id]) => {
+        if (!items) return option(id, chapterLabel(id));
+        const priority = priorityLabels[chapterPriority.get(id)];
+        return option(id, `${chapterLabel(id)}（${count(String(id))}${priority ? ` · ${priority}` : ""}）`);
+      }).join("")}
     </optgroup>`).join("")}`;
   }
   const badge = label => `<span class="badge">${escape(label)}</span>`;
@@ -145,7 +162,7 @@
       <aside class="home-rail">
         ${progressCard(data)}
         <section class="panel compact-panel"><h2>教材与内容</h2>
-          <p>练习题覆盖绪论与 39 章，共 ${questions.length} 道。另有 ${topics.length} 个示例知识点，可按纸质教材继续补充。</p>
+          <p>绪论与 39 章共有 ${questions.length} 道练习题和 ${topics.length} 张速通卡片。可按复习优先级筛选。</p>
           <a class="text-link" href="#notes">查看教材章节</a>
         </section>
       </aside>
@@ -178,7 +195,7 @@
       </article>`).join("")}`;
   }
   function ask() {
-    return `${heading("教材知识问答", "用问题或关键词在课程示例知识库中查找解释。")}
+    return `${heading("教材知识问答", "用问题或关键词在速通知识库中查找解释。")}
       <div class="info-bar">${icon("info")}这里使用本地知识库关键词检索，无大模型参与。</div>
       <section class="panel pad">
         <form id="ask-form" class="search-form">
@@ -201,34 +218,38 @@
   }
   function noteResults() {
     const { chapter, query } = state.notes;
-    const found = topics.filter(topic => (!chapter || String(topic.chapter) === chapter) && matchText(topic, query));
+    const found = topics.filter(topic => matchesChapter(chapter, topic.chapter) && matchText(topic, query));
     const groups = new Map();
     for (const topic of found) {
       if (!groups.has(topic.chapter)) groups.set(topic.chapter, []);
       groups.get(topic.chapter).push(topic);
     }
     if (!found.length) return empty("book", query ? "没有匹配的知识点" : "该章节暂未录入知识点", "可更换筛选条件，或按纸质教材补充内容。");
-    return [...groups].map(([id, selected]) => `<section class="topic-group">
-      <div class="section-line"><h2>${escape(chapterLabel(id))}</h2><span class="muted">${selected.length} 个知识点</span></div>
-      ${selected.map(topic => `<details id="topic-${topic.id}" class="panel topic" ${anchor === topic.id ? "open" : ""}>
-        <summary><span class="glyph">${icon("book")}</span><span class="topic-label"><strong>${escape(topic.title)}</strong>
-          <span>${escape(topic.summary)}</span></span><span class="caret">${icon("chevron")}</span></summary>
-        <div class="topic-content">
-          <div class="chips">${topic.tags.map(badge).join("")}</div>
-          <dl class="definitions">${sections(topic)}</dl>
-          <form class="stack-tight" data-form="note" data-id="${topic.id}">
-            <label for="note-${topic.id}">我的学习笔记</label>
-            <textarea id="note-${topic.id}" name="note" rows="3" maxlength="5000" placeholder="写下你的理解、易错点或教材页码。">${escape(store.data.notes[topic.id] || "")}</textarea>
-            <div class="actions"><button class="button primary" type="submit">保存笔记</button></div>
-          </form>
-        </div>
-      </details>`).join("")}
-    </section>`).join("");
+    return reviewOrder.filter(id => groups.has(id)).map(id => {
+      const selected = groups.get(id);
+      const priority = priorityLabels[chapterPriority.get(id)];
+      return `<section class="topic-group">
+        <div class="section-line wrap"><h2>${escape(chapterLabel(id))}</h2><div class="chips">${priority ? badge(priority) : ""}<span class="muted">${selected.length} 个知识点</span></div></div>
+        ${selected.map(topic => `<details id="topic-${topic.id}" class="panel topic" ${anchor === topic.id ? "open" : ""}>
+          <summary><span class="glyph">${icon("book")}</span><span class="topic-label"><strong>${escape(topic.title)}</strong>
+            <span>${escape(topic.summary)}</span></span><span class="caret">${icon("chevron")}</span></summary>
+          <div class="topic-content">
+            <div class="answer-box"><strong>速记</strong><ul>${topic.memory.map(point => `<li>${escape(point)}</li>`).join("")}</ul></div>
+            <dl class="definitions">${sections(topic)}</dl>
+            <form class="stack-tight" data-form="note" data-id="${topic.id}">
+              <label for="note-${topic.id}">我的学习笔记</label>
+              <textarea id="note-${topic.id}" name="note" rows="3" maxlength="5000" placeholder="写下你的理解、易错点或教材页码。">${escape(store.data.notes[topic.id] || "")}</textarea>
+              <div class="actions"><button class="button primary" type="submit">保存笔记</button></div>
+            </form>
+          </div>
+        </details>`).join("")}
+      </section>`;
+    }).join("");
   }
   function notes() {
-    return `${heading("知识点整理", "按第 10 版教材目录查找示例知识点，展开条目可查看要点并保存自己的笔记。")}
+    return `${heading("知识点整理", "先扫卡片摘要，展开看速记、理解与应用、易混点。按章节筛选或直接搜术语。")}
       <div class="panel pad filters">
-        <label class="field">教材章节<select id="notes-chapter">${chapterOptions(state.notes.chapter)}</select></label>
+        <label class="field">复习范围<select id="notes-chapter">${chapterOptions(state.notes.chapter, topics)}</select></label>
         <label class="field grow">关键词<input type="search" id="notes-query" value="${escape(state.notes.query)}" maxlength="100" placeholder="搜索知识点、术语或定义"></label>
       </div><div id="note-results" class="stack results">${noteResults()}</div>`;
   }
@@ -279,7 +300,7 @@
   }
   function quizPool() {
     const { chapter, type, level } = state.quiz;
-    return questions.filter(q => (!chapter || String(q.chapter) === chapter) && (!type || q.type === type) && (!level || q.level === level));
+    return questions.filter(q => matchesChapter(chapter, q.chapter) && (!type || q.type === type) && (!level || q.level === level));
   }
   function questionInputs(question, name) {
     if (question.type === "short") return `<textarea name="${name}" rows="3" maxlength="3000" aria-label="你的简答" placeholder="在此填写答案"></textarea>`;
@@ -343,7 +364,7 @@
         <h2>练习设置</h2>
         <form id="quiz-settings" class="stack-tight">
           <div class="filters quiz-filters">
-            <label class="field grow">教材章节<select name="chapter">${chapterOptions(chapter)}</select></label>
+            <label class="field grow">练习范围<select name="chapter">${chapterOptions(chapter, questions)}</select></label>
             <label class="field">题型<select name="type">${choicesOptions(typeNames, type, "全部题型")}</select></label>
             <label class="field">难度<select name="level">${choicesOptions(levelNames, level, "全部难度")}</select></label>
             <label class="field">抽题数量<select name="count">${[1, 3, 5, 10, 20, 30, 50].map(n =>

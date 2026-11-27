@@ -19,3 +19,9 @@ window.chapterGroups = [
   { title: "第四篇 · 人体微生物群", chapters: [[38, "人体微生物群的构成和功能"], [39, "人体微生物群与疾病"]] },
   { title: "附录", chapters: [["appendix-1", "重要病原体清单"], ["appendix-2", "局部和系统感染微生物"]] }
 ];
+
+// Suggested review order for this site, based on the textbook and course outline.
+window.chapterPriorities = {
+  core: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 23, 24, 25, 29],
+  reinforce: [13, 14, 26, 27, 32, 35, 36, 37, 38, 39]
+};

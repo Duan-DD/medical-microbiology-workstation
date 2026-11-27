@@ -1,6 +1,6 @@
 # 医学微生物学 AI 智能学习工作站
 
-面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。课程目录依据人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）。网站包含绪论、39 章与附录的目录节点。知识点为示例笔记。练习题参考课程题库筛选校订，并补充多选、判断和简答，供自主复习。
+面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。课程目录依据人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）。网站有 63 张速通卡片，覆盖绪论与 39 章。展开可读速记、核心概念、理解与应用及易混点。练习供自主复习。
 
 ## 打开网站
 
@@ -11,13 +11,17 @@
 | 模块 | 操作 |
 | --- | --- |
 | 教材知识问答 | 输入关键词或点击常见问题。结果来自本地知识库。 |
-| 知识点整理 | 选择章节或搜索关键词。展开知识点可查看详细内容并保存个人笔记。 |
+| 知识点整理 | 先扫摘要，按优先级、具体章节或关键词查找。展开卡片可看解释并保存个人笔记。 |
 | 知识点背诵版 | 选择理解版或背诵版，先回忆再显示答案。支持收藏、已掌握、未掌握及相应筛选。 |
 | 智能生成题目 | 选择章节、题型、难度与数量。可用题目少于指定数量时，抽取全部可用题目。完成全部题目后交卷，可看得分、答案及解析。 |
 | 错题复习 | 客观题答错后自动入本。同一题再次答错会增加计数并更新上次错答。可重练、标记已掌握、恢复待复习或按章筛选。 |
 | 学习记录 | 填写当日内容和总结。同一天更新同一条记录。可查看掌握进度、打卡历史与每次练习详情。 |
 
-当前题库共 351 道，包含 220 道单选、44 道多选、44 道判断和 43 道简答。绪论和 39 个编号章节均提供这四种题型。每道题同权。单选、判断和多选按答案集合给分。简答按命中的关键词组占比给参考分，语义与题意需人工结合参考答案核对。学习掌握率为已掌握知识点数除以当前知识库条目数。累计已答题数按交卷统计。
+当前题库共 477 道，包含 281 道单选、65 道多选、67 道判断和 64 道简答。绪论和 39 个编号章节均提供这四种题型。每道题同权。单选、判断和多选按答案集合给分。简答按命中的关键词组占比给参考分，语义与题意需人工结合参考答案核对。学习掌握率为已掌握知识点数除以当前知识库条目数。累计已答题数按交卷统计。
+
+### 速通顺序
+
+「主线必看」包括细菌学总论（第 1–8 章）、球菌和肠杆菌科（第 9–10 章）、病毒学总论（第 23–25 章）及肝炎病毒（第 29 章），共 224 道题。「重点巩固」包括厌氧菌、分枝杆菌、呼吸道病毒、肠道病毒、疱疹病毒、朊粒、真菌学及人体微生物群，共 126 道题。顺序用于本站的本科速通复习，具体考核范围以任课教师要求为准。章节对应关系和内容范围参照 [人卫出版社第 10 版教材](https://medu.pmph.com/readdetail/todetail.action?id=32524) 与 [上海交通大学医学微生物学课程](https://higher.smartedu.cn/course/69a2159f95df98bb276ca5d3)。
 
 通过「学习记录 → 数据备份」导出 JSON。换用新浏览器、设备或网址后，在新环境导入该备份。确认导入会替换当前学习数据。各环境的数据独立保存，不会自动同步。浏览器清除站点数据前可导出备份。
 
@@ -26,12 +30,13 @@
 - 基础概念、分类与比较参照 [OpenStax Microbiology](https://openstax.org/books/microbiology/pages/preface) 和 [UTMB Medical Microbiology](https://www.ncbi.nlm.nih.gov/books/NBK7627/toc/)。
 - 病毒分类和临床概念采用 [ICTV 肺病毒科报告](https://ictv.global/report/chapter/pneumoviridae/pneumoviridae)、[WHO 脓毒症](https://www.who.int/news-room/fact-sheets/detail/sepsis/) 和 [WHO 登革热](https://www.who.int/en/news-room/fact-sheets/detail/dengue-and-severe-dengue)。
 - 检测与免疫考点参考 [CDC Pink Book](https://www.cdc.gov/pinkbook/hcp/table-of-contents/)、[乙肝标志物解读](https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/)、[梅毒实验室检测](https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm)、[消毒灭菌术语](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/introduction-methods-definition-of-terms.html) 和 [抗原漂移与转换](https://www.cdc.gov/flu/php/viruses/change.html)。
+- 速通卡片的检测和判读还参考 [丙肝抗体与 RNA](https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/)、[结核检测与诊断](https://www.cdc.gov/tb/hcp/testing-diagnosis/index.html)、[艰难拟梭菌定植与感染](https://www.cdc.gov/c-diff/hcp/clinical-overview/) 和 [人体微生物群研究](https://www.nature.com/articles/nature11234)。
 
 ## 增加教材内容
 
 数据集中在 `data/` 下，修改后刷新页面即可预览。教材内容可自行概括，个人页码或复习记录可写在「我的学习笔记」。
 
-- `chapters.js` 存放篇章目录。每个章节是 `[章节 ID, "标题"]`。已有有效 ID 包括 `"intro"`、数字 `1` 至 `39`、`"appendix-1"` 和 `"appendix-2"`。
+- `chapters.js` 存放篇章目录及两个复习优先级。每个章节是 `[章节 ID, "标题"]`。已有有效 ID 包括 `"intro"`、数字 `1` 至 `39`、`"appendix-1"` 和 `"appendix-2"`。
 - `topics.js` 存放知识点。复制数组中的一个对象，按下例填写。每条使用唯一且稳定的英文数字 `id`，以免个人笔记、收藏及掌握状态失联。修改 `quickQuestions` 可调整问答快捷入口，`keywords` 适合加入常用术语、别名或拼写。
 - `questions.js` 存放练习题。客观题的 `answer` 为从 `0` 开始的选项序号数组。单选和判断填一个序号，多选填所有正确序号。题型选项包括 `single`、`multiple`、`truefalse`、`short`，难度包括 `basic`、`medium`、`advanced`。简答题填写 `reference` 和 `groups`，每组列出可接受的近义表达。已发布题目应保留 `id`。如果题干或答案发生实质变更，建议使用新 ID。
 
