@@ -171,9 +171,13 @@ textarea { resize: vertical; }
 .topic-group .section-line { margin-top: 4px; }
 .topic-group h2 { font-size: 1.05rem; }
 .topic-group .muted { font-size: .83rem; white-space: nowrap; }
+.chapter-overview { display: grid; grid-template-columns: auto 1fr; gap: 8px 11px; align-items: baseline; padding: 9px 12px; border-left: 3px solid var(--teal-500); border-radius: 0 8px 8px 0; background: var(--teal-50); color: var(--muted); font-size: .88rem; }
+.chapter-overview p { margin: 0; }
+.overview-label { color: var(--teal-900); font-weight: 750; white-space: nowrap; }
 .topic summary, .attempt summary { list-style: none; }
 .topic summary::-webkit-details-marker, .attempt summary::-webkit-details-marker { display: none; }
 .topic summary { min-height: 70px; padding: 13px 16px; display: flex; align-items: center; gap: 12px; }
+.subsection-index { flex: none; color: var(--teal-700); font-size: .76rem; font-weight: 760; letter-spacing: .04em; writing-mode: vertical-rl; }
 .topic-label { flex: 1; min-width: 0; }
 .topic-label strong, .topic-label > span { display: block; }
 .topic-label > span { color: var(--muted); font-size: .88rem; }
@@ -265,6 +269,7 @@ dialog .actions { justify-content: flex-end; }
   .filters > .field, .filters > .grow { flex-basis: 100%; }
   .quiz-filters > .field:not(.grow) { flex-basis: 120px; }
   .definitions div { grid-template-columns: 1fr; gap: 1px; }
+  .chapter-overview { grid-template-columns: 1fr; gap: 2px; }
   .section-line h2, .topic-group h2 { overflow-wrap: anywhere; }
   .module { min-height: 170px; }
 }
