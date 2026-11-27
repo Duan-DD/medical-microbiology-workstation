@@ -177,7 +177,7 @@ textarea { resize: vertical; }
 .topic summary, .attempt summary { list-style: none; }
 .topic summary::-webkit-details-marker, .attempt summary::-webkit-details-marker { display: none; }
 .topic summary { min-height: 70px; padding: 13px 16px; display: flex; align-items: center; gap: 12px; }
-.subsection-index { flex: none; color: var(--teal-700); font-size: .76rem; font-weight: 760; letter-spacing: .04em; writing-mode: vertical-rl; }
+.subsection-index { flex: none; max-width: 12em; padding: 4px 8px; border-radius: 6px; background: var(--teal-100); color: var(--teal-900); font-size: .78rem; font-weight: 720; line-height: 1.35; }
 .topic-label { flex: 1; min-width: 0; }
 .topic-label strong, .topic-label > span { display: block; }
 .topic-label > span { color: var(--muted); font-size: .88rem; }

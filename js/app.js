@@ -233,7 +233,7 @@
         <div class="section-line wrap"><h2>${escape(chapterLabel(id))}</h2><div class="chips">${priority ? badge(priority) : ""}<span class="muted">${selected.length} 个知识点</span></div></div>
         <div class="chapter-overview"><span class="overview-label">本章速通</span><p>先掌握 ${escape(focus)}，再结合小节详情补齐机制与易混点。</p></div>
         ${selected.map((topic, index) => `<details id="topic-${topic.id}" class="panel topic" ${anchor === topic.id ? "open" : ""}>
-          <summary><span class="subsection-index">小节 ${String(index + 1).padStart(2, "0")}</span><span class="glyph">${icon("book")}</span><span class="topic-label"><strong>${escape(topic.title)}</strong>
+          <summary><span class="subsection-index">${escape(topic.sections["教材小节"] || `小节 ${String(index + 1).padStart(2, "0")}`)}</span><span class="glyph">${icon("book")}</span><span class="topic-label"><strong>${escape(topic.title)}</strong>
             <span>${escape(topic.summary)}</span></span><span class="caret">${icon("chevron")}</span></summary>
           <div class="topic-content">
             <div class="answer-box"><strong>速记</strong><ul>${topic.memory.map(point => `<li>${escape(point)}</li>`).join("")}</ul></div>
