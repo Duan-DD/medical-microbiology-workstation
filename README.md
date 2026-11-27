@@ -1,6 +1,6 @@
 # 医学微生物学 AI 智能学习工作站
 
-面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。课程目录依据人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）。网站有 63 张速通卡片，覆盖绪论与 39 章。展开可读速记、核心概念、理解与应用及易混点。练习供自主复习。
+面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。知识点整理按人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）的顺序逐节编写。正文含绪论与 39 章，共 140 个小节和第 35 章整章笔记，另有 10 个附录条目。[教材信息](https://medu.pmph.com/readdetail/todetail.action?id=32524) · [逐节目录](https://search.megbook.com.tw/mall/detail.jsp?proID=4018030)
 
 ## 打开网站
 
@@ -11,8 +11,8 @@
 | 模块 | 操作 |
 | --- | --- |
 | 教材知识问答 | 输入关键词或点击常见问题。结果来自本地知识库。 |
-| 知识点整理 | 先扫摘要，按优先级、具体章节或关键词查找。展开卡片可看解释并保存个人笔记。 |
-| 知识点背诵版 | 选择理解版或背诵版，先回忆再显示答案。支持收藏、已掌握、未掌握及相应筛选。 |
+| 知识点整理 | 按章节或关键词查找，先读摘要，再展开每节的详细知识点和期末辨析。可保存本节笔记，原有的专项卡片可在对应小节展开。 |
+| 知识点背诵版 | 直接读 63 张速通卡片，支持理解版、收藏和掌握状态筛选。 |
 | 智能生成题目 | 选择章节、题型、难度与数量。可用题目少于指定数量时，抽取全部可用题目。完成全部题目后交卷，可看得分、答案及解析。 |
 | 错题复习 | 客观题答错后自动入本。同一题再次答错会增加计数并更新上次错答。可重练、标记已掌握、恢复待复习或按章筛选。 |
 | 学习记录 | 填写当日内容和总结。同一天更新同一条记录。可查看掌握进度、打卡历史与每次练习详情。 |
@@ -31,12 +31,14 @@
 - 病毒分类和临床概念采用 [ICTV 肺病毒科报告](https://ictv.global/report/chapter/pneumoviridae/pneumoviridae)、[WHO 脓毒症](https://www.who.int/news-room/fact-sheets/detail/sepsis/) 和 [WHO 登革热](https://www.who.int/en/news-room/fact-sheets/detail/dengue-and-severe-dengue)。
 - 检测与免疫考点参考 [CDC Pink Book](https://www.cdc.gov/pinkbook/hcp/table-of-contents/)、[乙肝标志物解读](https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/)、[梅毒实验室检测](https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm)、[消毒灭菌术语](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/introduction-methods-definition-of-terms.html) 和 [抗原漂移与转换](https://www.cdc.gov/flu/php/viruses/change.html)。
 - 速通卡片的检测和判读还参考 [丙肝抗体与 RNA](https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/)、[结核检测与诊断](https://www.cdc.gov/tb/hcp/testing-diagnosis/index.html)、[艰难拟梭菌定植与感染](https://www.cdc.gov/c-diff/hcp/clinical-overview/) 和 [人体微生物群研究](https://www.nature.com/articles/nature11234)。
+- 逐节复习笔记参考 [第 10 版考试内容大纲](https://yz.chsi.com.cn/sch/viewBulletin--infoId-3557043345%2CcategoryId-472559%2CschId-368586%2Cmindex-12.dhtml)、[发热伴血小板减少综合征资料](https://www.chinacdc.cn/jkyj/crb2/yl/frbxxb/jswj/202604/P020260421553089697888.pdf)、[WHO 真菌优先清单](https://www.who.int/publications/i/item/9789240060241) 和 [WHO 细菌优先清单更新](https://www.who.int/News/Item/17-05-2024-Who-Updates-List-of-Drug-Resistant-Bacteria-Most-Threatening-to-Human-Health)。
 
 ## 增加教材内容
 
 数据集中在 `data/` 下，修改后刷新页面即可预览。教材内容可自行概括，个人页码或复习记录可写在「我的学习笔记」。
 
 - `chapters.js` 存放篇章目录及两个复习优先级。每个章节是 `[章节 ID, "标题"]`。已有有效 ID 包括 `"intro"`、数字 `1` 至 `39`、`"appendix-1"` 和 `"appendix-2"`。
+- `section-notes.js` 按章节存放教材小节及复习内容。小节采用原书顺序，本节笔记以章节和序号保存。`topicIds` 可关联已有知识卡片。
 - `topics.js` 存放知识点。复制数组中的一个对象，按下例填写。每条使用唯一且稳定的英文数字 `id`，以免个人笔记、收藏及掌握状态失联。修改 `quickQuestions` 可调整问答快捷入口，`keywords` 适合加入常用术语、别名或拼写。
 - `questions.js` 存放练习题。客观题的 `answer` 为从 `0` 开始的选项序号数组。单选和判断填一个序号，多选填所有正确序号。题型选项包括 `single`、`multiple`、`truefalse`、`short`，难度包括 `basic`、`medium`、`advanced`。简答题填写 `reference` 和 `groups`，每组列出可接受的近义表达。已发布题目应保留 `id`。如果题干或答案发生实质变更，建议使用新 ID。
 

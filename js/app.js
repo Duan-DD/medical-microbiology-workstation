@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { chapterGroups, chapterPriorities, studyTopics: topics, studyQuestions: questions, quickQuestions, studyStore: store } = window;
+  const { chapterGroups, chapterPriorities, textbookNotes, studyTopics: topics, studyQuestions: questions, quickQuestions, studyStore: store } = window;
   const modules = [
     ["ask", "教材知识问答", "message", "输入问题，从本地知识库检索相关知识与解释。", "开始提问"],
     ["notes", "知识点整理", "book", "按教材章节浏览知识点，整理自己的学习笔记。", "浏览章节"],
@@ -14,7 +14,16 @@
   const priorityLabels = { core: "主线必看", reinforce: "重点巩固" };
   const priorityGroups = Object.entries(chapterPriorities).map(([key, ids]) => [key, new Set(ids)]);
   const chapterPriority = new Map(priorityGroups.flatMap(([key, ids]) => [...ids].map(id => [id, key])));
-  const reviewOrder = [...chapterPriority.keys(), ...[...chapterTitles.keys()].filter(id => !chapterPriority.has(id))];
+  const sectionNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  const topicsById = new Map(topics.map(topic => [topic.id, topic]));
+  const textbookSections = [...chapterTitles.keys()].flatMap(chapter => (textbookNotes[chapter] || []).map((section, index) => ({
+    ...section,
+    related: (section.topicIds || []).map(id => topicsById.get(id)).filter(Boolean),
+    chapter,
+    id: `section-${chapter}-${index + 1}`,
+    number: chapter === 35 ? "" : typeof chapter === "number" || chapter === "intro" ?
+      `第${sectionNumbers[index]}节` : `附${chapter.split("-")[1]}-${index + 1}`
+  })));
   const typeNames = { single: "单选题", multiple: "多选题", truefalse: "判断题", short: "简答题" };
   const levelNames = { basic: "基础", medium: "进阶", advanced: "挑战" };
   const icons = {
@@ -162,7 +171,7 @@
       <aside class="home-rail">
         ${progressCard(data)}
         <section class="panel compact-panel"><h2>教材与内容</h2>
-          <p>绪论与 39 章共有 ${questions.length} 道练习题和 ${topics.length} 张速通卡片。可按复习优先级筛选。</p>
+          <p>逐节查看绪论、39 章和附录的复习笔记，共 ${textbookSections.length} 个条目。另有 ${questions.length} 道练习题。</p>
           <a class="text-link" href="#notes">查看教材章节</a>
         </section>
       </aside>
@@ -210,48 +219,70 @@
   function sections(topic) {
     return Object.entries(topic.sections).map(([label, content]) => `<div><dt>${escape(label)}</dt><dd>${escape(content)}</dd></div>`).join("");
   }
-  function matchText(topic, query) {
-    const words = query.trim().split(/\s+/u).map(normalize).filter(Boolean);
-    const text = normalize([topic.title, topic.summary, chapterLabel(topic.chapter), ...topic.tags, ...topic.keywords,
-      ...values(topic.sections)].join(" "));
-    return words.every(word => text.includes(word));
+  function noteForm(id, label) {
+    return `<form class="stack-tight" data-form="note" data-id="${id}">
+      <label for="note-${id}">${label}</label>
+      <textarea id="note-${id}" name="note" rows="3" maxlength="5000" placeholder="写下你的理解、易错点或教材页码。">${escape(store.data.notes[id] || "")}</textarea>
+      <div class="actions"><button class="button primary" type="submit">保存笔记</button></div>
+    </form>`;
+  }
+  function relatedNote(topic) {
+    return `<details id="topic-${topic.id}" class="panel topic related-topic" ${anchor === topic.id ? "open" : ""}>
+      <summary><span class="topic-label"><strong>${escape(topic.title)}</strong></span><span class="caret">${icon("chevron")}</span></summary>
+      <div class="topic-content">
+        <dl class="definitions">${sections(topic)}</dl>
+        ${noteForm(topic.id, "我的知识点笔记")}
+      </div>
+    </details>`;
+  }
+  function textbookSection(section, searchOpen) {
+    const { related } = section;
+    const open = searchOpen || anchor === section.id || related.some(topic => topic.id === anchor);
+    return `<details id="${section.id}" class="panel topic textbook-section" ${open ? "open" : ""}>
+      <summary>
+        <span class="topic-label">
+          <strong>${section.number ? `<span class="section-number">${section.number}</span>` : ""}${escape(section.title)}</strong>
+          <span>${escape(section.summary)}</span>
+        </span><span class="caret">${icon("chevron")}</span>
+      </summary>
+      <div class="topic-content">
+        <dl class="definitions">
+          <div><dt>详细知识点</dt><dd>${escape(section.detail)}</dd></div>
+          <div><dt>期末辨析</dt><dd>${escape(section.exam)}</dd></div>
+        </dl>
+        ${related.length ? `<div class="related-notes"><h3>关联知识卡片</h3>${related.map(relatedNote).join("")}</div>` : ""}
+        ${noteForm(section.id, "我的本节笔记")}
+      </div>
+    </details>`;
   }
   function noteResults() {
     const { chapter, query } = state.notes;
-    const found = topics.filter(topic => matchesChapter(chapter, topic.chapter) && matchText(topic, query));
+    const words = query.trim().split(/\s+/u).map(normalize).filter(Boolean);
     const groups = new Map();
-    for (const topic of found) {
-      if (!groups.has(topic.chapter)) groups.set(topic.chapter, []);
-      groups.get(topic.chapter).push(topic);
+    for (const section of textbookSections) {
+      if (!matchesChapter(chapter, section.chapter)) continue;
+      if (words.length) {
+        const text = normalize([chapterLabel(section.chapter), section.number, section.title, section.summary, section.detail, section.exam,
+          ...section.related.flatMap(topic => [topic.title, topic.summary, ...topic.keywords, ...values(topic.sections)])].join(" "));
+        if (!words.every(word => text.includes(word))) continue;
+      }
+      if (!groups.has(section.chapter)) groups.set(section.chapter, []);
+      groups.get(section.chapter).push(section);
     }
-    if (!found.length) return empty("book", query ? "没有匹配的知识点" : "该章节暂未录入知识点", "可更换筛选条件，或按纸质教材补充内容。");
-    return reviewOrder.filter(id => groups.has(id)).map(id => {
-      const selected = groups.get(id);
+    if (!groups.size) return empty("book", "没有匹配的知识点", "试试其它关键词或复习范围。");
+    return [...groups].map(([id, selected]) => {
       const priority = priorityLabels[chapterPriority.get(id)];
-      const focus = selected.slice(0, 3).map(topic => topic.title).join("、");
+      const count = id === 35 ? "整章笔记" : `${selected.length} ${typeof id === "string" && id.startsWith("appendix-") ? "个条目" : "节"}`;
       return `<section class="topic-group">
-        <div class="section-line wrap"><h2>${escape(chapterLabel(id))}</h2><div class="chips">${priority ? badge(priority) : ""}<span class="muted">${selected.length} 个知识点</span></div></div>
-        <div class="chapter-overview"><span class="overview-label">本章速通</span><p>先掌握 ${escape(focus)}，再结合小节详情补齐机制与易混点。</p></div>
-        ${selected.map((topic, index) => `<details id="topic-${topic.id}" class="panel topic" ${anchor === topic.id ? "open" : ""}>
-          <summary><span class="subsection-index">${escape(topic.sections["教材小节"] || `小节 ${String(index + 1).padStart(2, "0")}`)}</span><span class="glyph">${icon("book")}</span><span class="topic-label"><strong>${escape(topic.title)}</strong>
-            <span>${escape(topic.summary)}</span></span><span class="caret">${icon("chevron")}</span></summary>
-          <div class="topic-content">
-            <div class="answer-box"><strong>速记</strong><ul>${topic.memory.map(point => `<li>${escape(point)}</li>`).join("")}</ul></div>
-            <dl class="definitions">${sections(topic)}</dl>
-            <form class="stack-tight" data-form="note" data-id="${topic.id}">
-              <label for="note-${topic.id}">我的学习笔记</label>
-              <textarea id="note-${topic.id}" name="note" rows="3" maxlength="5000" placeholder="写下你的理解、易错点或教材页码。">${escape(store.data.notes[topic.id] || "")}</textarea>
-              <div class="actions"><button class="button primary" type="submit">保存笔记</button></div>
-            </form>
-          </div>
-        </details>`).join("")}
+        <div class="section-line wrap"><h2>${escape(chapterLabel(id))}</h2><div class="chips">${priority ? badge(priority) : ""}<span class="muted">${count}</span></div></div>
+        ${selected.map(section => textbookSection(section, words.length > 0)).join("")}
       </section>`;
     }).join("");
   }
   function notes() {
-    return `${heading("知识点整理", "先扫卡片摘要，展开看速记、理解与应用、易混点。按章节筛选或直接搜术语。")}
+    return `${heading("知识点整理", "按第 10 版教材顺序复习。展开每节查看详细知识点和期末辨析。")}
       <div class="panel pad filters">
-        <label class="field">复习范围<select id="notes-chapter">${chapterOptions(state.notes.chapter, topics)}</select></label>
+        <label class="field">复习范围<select id="notes-chapter">${chapterOptions(state.notes.chapter, textbookSections)}</select></label>
         <label class="field grow">关键词<input type="search" id="notes-query" value="${escape(state.notes.query)}" maxlength="100" placeholder="搜索知识点、术语或定义"></label>
       </div><div id="note-results" class="stack results">${noteResults()}</div>`;
   }
@@ -505,13 +536,14 @@
     const [page, target = ""] = location.hash.slice(1).split("/");
     current = pages.has(page) ? page : "home";
     anchor = target;
-    if (current === "notes" && topics.some(topic => topic.id === anchor)) {
-      state.notes = { chapter: "", query: "" };
+    if (current === "notes" && target) {
+      const chapter = topicsById.get(target)?.chapter ?? textbookSections.find(section => section.id === target)?.chapter;
+      if (chapter !== undefined) state.notes = { chapter: String(chapter), query: "" };
     }
     renderPage();
     toggleMenu(false);
     if (focus) main.focus({ preventScroll: true });
-    const destination = current === "notes" ? document.getElementById("topic-" + anchor) :
+    const destination = current === "notes" ? document.getElementById("topic-" + anchor) || document.getElementById(anchor) :
       current === "study" && ["checkin", "backup"].includes(anchor) ? document.getElementById(anchor) : null;
     if (destination) {
       destination.scrollIntoView({ block: "start" });
