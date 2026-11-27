@@ -145,7 +145,7 @@
       <aside class="home-rail">
         ${progressCard(data)}
         <section class="panel compact-panel"><h2>教材与内容</h2>
-          <p>已搭建 39 章目录。目前提供 ${topics.length} 个原创示例知识点和 ${questions.length} 道示例题，其余章节可按纸质教材补充。</p>
+          <p>练习题覆盖绪论与 39 章，共 ${questions.length} 道。另有 ${topics.length} 个示例知识点，可按纸质教材继续补充。</p>
           <a class="text-link" href="#notes">查看教材章节</a>
         </section>
       </aside>
@@ -346,7 +346,7 @@
             <label class="field grow">教材章节<select name="chapter">${chapterOptions(chapter)}</select></label>
             <label class="field">题型<select name="type">${choicesOptions(typeNames, type, "全部题型")}</select></label>
             <label class="field">难度<select name="level">${choicesOptions(levelNames, level, "全部难度")}</select></label>
-            <label class="field">抽题数量<select name="count">${[1, 3, 5, 10, 20].map(n =>
+            <label class="field">抽题数量<select name="count">${[1, 3, 5, 10, 20, 30, 50].map(n =>
               `<option value="${n}" ${n === count ? "selected" : ""}>${n} 题</option>`).join("")}</select></label>
           </div>
           <div class="section-line wrap"><span id="quiz-match" class="muted" aria-live="polite"></span>

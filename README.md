@@ -1,6 +1,6 @@
 # 医学微生物学 AI 智能学习工作站
 
-面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。课程目录依据人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）。网站包含绪论、39 章与附录的目录节点。知识点与题库为原创示例，供功能演示与复习使用。
+面向本科课程学习的纯静态网站，使用 HTML、CSS 和 JavaScript。课程目录依据人民卫生出版社《医学微生物学》第 10 版（郭晓奎、彭宜红主编，ISBN 978-7-117-36593-2）。网站包含绪论、39 章与附录的目录节点。知识点为示例笔记。练习题参考课程题库筛选校订，并补充多选、判断和简答，供自主复习。
 
 ## 打开网站
 
@@ -17,9 +17,15 @@
 | 错题复习 | 客观题答错后自动入本。同一题再次答错会增加计数并更新上次错答。可重练、标记已掌握、恢复待复习或按章筛选。 |
 | 学习记录 | 填写当日内容和总结。同一天更新同一条记录。可查看掌握进度、打卡历史与每次练习详情。 |
 
-每道题同权。单选、判断和多选按答案集合给分。简答按命中的关键词组占比给参考分，语义与题意需人工结合参考答案核对。学习掌握率为已掌握知识点数除以当前知识库条目数。累计已答题数按交卷统计。
+当前题库共 351 道，包含 220 道单选、44 道多选、44 道判断和 43 道简答。绪论和 39 个编号章节均提供这四种题型。每道题同权。单选、判断和多选按答案集合给分。简答按命中的关键词组占比给参考分，语义与题意需人工结合参考答案核对。学习掌握率为已掌握知识点数除以当前知识库条目数。累计已答题数按交卷统计。
 
 通过「学习记录 → 数据备份」导出 JSON。换用新浏览器、设备或网址后，在新环境导入该备份。确认导入会替换当前学习数据。各环境的数据独立保存，不会自动同步。浏览器清除站点数据前可导出备份。
+
+## 题库校订参考
+
+- 基础概念、分类与比较参照 [OpenStax Microbiology](https://openstax.org/books/microbiology/pages/preface) 和 [UTMB Medical Microbiology](https://www.ncbi.nlm.nih.gov/books/NBK7627/toc/)。
+- 病毒分类和临床概念采用 [ICTV 肺病毒科报告](https://ictv.global/report/chapter/pneumoviridae/pneumoviridae)、[WHO 脓毒症](https://www.who.int/news-room/fact-sheets/detail/sepsis/) 和 [WHO 登革热](https://www.who.int/en/news-room/fact-sheets/detail/dengue-and-severe-dengue)。
+- 检测与免疫考点参考 [CDC Pink Book](https://www.cdc.gov/pinkbook/hcp/table-of-contents/)、[乙肝标志物解读](https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/)、[梅毒实验室检测](https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm)、[消毒灭菌术语](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/introduction-methods-definition-of-terms.html) 和 [抗原漂移与转换](https://www.cdc.gov/flu/php/viruses/change.html)。
 
 ## 增加教材内容
 
