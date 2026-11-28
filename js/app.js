@@ -266,7 +266,7 @@
           <div><dt>期末辨析</dt><dd>${escape(section.exam)}</dd></div>
         </dl>
         ${references.length ? `<div class="section-references">
-          <span>参考资料</span>
+          <span>公开参考资料</span>
           <ul>${references.map(([label, url]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`).join("")}</ul>
         </div>` : ""}
         ${related.length ? `<div class="related-notes"><h3>关联知识卡片</h3>${related.map(relatedNote).join("")}</div>` : ""}
