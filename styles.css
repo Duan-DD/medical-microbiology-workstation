@@ -185,6 +185,12 @@ details[open] > summary .caret { transform: rotate(90deg); }
 .topic-content label { font-weight: 680; }
 .textbook-section > summary { min-height: 62px; }
 .textbook-section > .topic-content > .definitions { gap: 12px; margin: 0 0 16px; }
+.section-review-points { margin: 0; padding: 0; list-style: none; white-space: normal; }
+.section-review-points li { padding: 0 0 10px; }
+.section-review-points li + li { padding-top: 10px; border-top: 1px solid var(--line); }
+.section-review-points li:last-child { padding-bottom: 0; }
+.section-review-points strong { color: var(--teal-900); }
+.section-review-points p { margin: 2px 0 0; }
 .section-points { margin: 0; padding-inline-start: 1.2em; white-space: normal; }
 .section-points li + li { margin-top: 6px; }
 .section-points li::marker { color: var(--teal-700); }

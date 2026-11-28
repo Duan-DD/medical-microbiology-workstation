@@ -19,6 +19,7 @@
   const textbookSections = [...chapterTitles.keys()].flatMap(chapter => (textbookNotes[chapter] || []).map((section, index) => ({
     ...section,
     extra: section.extra || [],
+    review: section.review || [],
     references: (section.referenceIds || []).map(id => reviewReferences[id]).filter(Boolean),
     related: (section.topicIds || []).map(id => topicsById.get(id)).filter(Boolean),
     chapter,
@@ -93,6 +94,14 @@
   const heading = (title, summary) => `<section class="page-heading"><h1>${title}</h1><p>${summary}</p></section>`;
   const percent = score => Math.round(score * 100) + "%";
   const values = object => Object.values(object);
+  const sectionSearchText = new Map(textbookSections.map(section => [
+    section.id,
+    normalize([
+      chapterLabel(section.chapter), section.number, section.title, section.summary, section.detail,
+      ...section.review.flat(), ...section.extra, section.exam,
+      ...section.related.flatMap(topic => [topic.title, topic.summary, ...topic.keywords, ...values(topic.sections)])
+    ].join(" "))
+  ]));
 
   const state = {
     ask: "",
@@ -238,7 +247,7 @@
     </details>`;
   }
   function textbookSection(section, searchOpen) {
-    const { extra, references, related } = section;
+    const { extra, review, references, related } = section;
     const open = searchOpen || anchor === section.id || related.some(topic => topic.id === anchor);
     return `<details id="${section.id}" class="panel topic textbook-section" ${open ? "open" : ""}>
       <summary>
@@ -250,6 +259,9 @@
       <div class="topic-content">
         <dl class="definitions">
           <div><dt>详细知识点</dt><dd>${escape(section.detail)}</dd></div>
+          ${review.length ? `<div><dt>期末精读</dt><dd><ul class="section-review-points">
+            ${review.map(([label, content]) => `<li><strong>${escape(label)}</strong><p>${escape(content)}</p></li>`).join("")}
+          </ul></dd></div>` : ""}
           ${extra.length ? `<div><dt>补充考点</dt><dd><ul class="section-points">${extra.map(point => `<li>${escape(point)}</li>`).join("")}</ul></dd></div>` : ""}
           <div><dt>期末辨析</dt><dd>${escape(section.exam)}</dd></div>
         </dl>
@@ -268,11 +280,7 @@
     const groups = new Map();
     for (const section of textbookSections) {
       if (!matchesChapter(chapter, section.chapter)) continue;
-      if (words.length) {
-        const text = normalize([chapterLabel(section.chapter), section.number, section.title, section.summary, section.detail, ...section.extra, section.exam,
-          ...section.related.flatMap(topic => [topic.title, topic.summary, ...topic.keywords, ...values(topic.sections)])].join(" "));
-        if (!words.every(word => text.includes(word))) continue;
-      }
+      if (!words.every(word => sectionSearchText.get(section.id).includes(word))) continue;
       if (!groups.has(section.chapter)) groups.set(section.chapter, []);
       groups.get(section.chapter).push(section);
     }
@@ -287,7 +295,7 @@
     }).join("");
   }
   function notes() {
-    return `${heading("知识点整理", "按第 10 版教材顺序复习。展开每节查看详细知识点、补充考点和参考资料。")}
+    return `${heading("知识点整理", "按第 10 版教材顺序复习。先读一句速记，展开小节查看期末精读、易错点和参考资料。")}
       <div class="panel pad filters">
         <label class="field">复习范围<select id="notes-chapter">${chapterOptions(state.notes.chapter, textbookSections)}</select></label>
         <label class="field grow">关键词<input type="search" id="notes-query" value="${escape(state.notes.query)}" maxlength="100" placeholder="搜索知识点、术语或定义"></label>
