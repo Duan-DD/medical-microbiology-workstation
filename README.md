@@ -27,7 +27,7 @@
 
 ## 题库校订参考
 
-- 基础概念、分类与比较参照 [OpenStax Microbiology](https://openstax.org/books/microbiology/pages/preface) 和 [UTMB Medical Microbiology](https://www.ncbi.nlm.nih.gov/books/NBK7627/toc/)。
+- 基础概念、分类与比较见 [站内参考资料](./references.html)，每个主题附对应的课程或机构出处。细菌遗传可直接阅读 [Kaiser 微生物学课程的水平基因转移讲义](https://cwoer.ccbcmd.edu/science/microbiology/lecture/unit2/HGT/HGT.html)。
 - 病毒分类和临床概念采用 [ICTV 肺病毒科报告](https://ictv.global/report/chapter/pneumoviridae/pneumoviridae)、[WHO 脓毒症](https://www.who.int/news-room/fact-sheets/detail/sepsis/) 和 [WHO 登革热](https://www.who.int/en/news-room/fact-sheets/detail/dengue-and-severe-dengue)。
 - 检测与免疫考点参考 [CDC Pink Book](https://www.cdc.gov/pinkbook/hcp/table-of-contents/)、[乙肝标志物解读](https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html)、[梅毒实验室检测](https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm)、[消毒灭菌术语](https://www.cdc.gov/infection-control/hcp/disinfection-sterilization/introduction-methods-definition-of-terms.html) 和 [抗原漂移与转换](https://www.cdc.gov/flu/php/viruses/change.html)。
 - 速通卡片的检测和判读还参考 [丙肝抗体与 RNA](https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/)、[结核检测与诊断](https://www.cdc.gov/tb/hcp/testing-diagnosis/index.html)、[艰难拟梭菌定植与感染](https://www.cdc.gov/c-diff/hcp/clinical-overview/) 和 [人体微生物群研究全文 PDF](https://rcastoragev2.blob.core.windows.net/3ff71aded835dab583b10f4b8a8ff714/PMC3564958.pdf)。
