@@ -1,7 +1,8 @@
 (() => {
   "use strict";
   const key = "medical-microbiology-workstation:v1";
-  const fresh = () => ({ version: 1, mastery: {}, favorites: {}, notes: {}, checkins: {}, wrong: {}, attempts: [] });
+  const emptyReviews = () => ({ sections: {}, questions: {} });
+  const fresh = () => ({ version: 1, mastery: {}, favorites: {}, notes: {}, checkins: {}, wrong: {}, attempts: [], reviews: emptyReviews() });
   const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const validId = id => /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id) && id !== "constructor" && id !== "prototype";
   const isDate = value => typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) &&
@@ -19,6 +20,8 @@
       item.answer.every(index => Number.isInteger(index) && index >= 0 && index < item.options.length)));
   const mapValid = (map, validate, validateKey = validId) => isRecord(map) &&
     Object.entries(map).every(([id, value]) => validateKey(id) && validate(value, id));
+  const validSchedule = item => isRecord(item) && isDate(item.last) && isDate(item.due) &&
+    item.due > item.last && Number.isInteger(item.step) && item.step >= 0 && item.step <= 3;
   const isValid = data => isRecord(data) && data.version === 1 &&
     mapValid(data.mastery, value => ["known", "unknown"].includes(value)) &&
     mapValid(data.favorites, value => value === true) &&
@@ -28,7 +31,11 @@
       isTime(item.at) && typeof item.mastered === "boolean" && Number.isInteger(item.count) && item.count > 0) &&
     Array.isArray(data.attempts) && data.attempts.every(attempt => isRecord(attempt) &&
       isTime(attempt.at) && isScore(attempt.score) && Array.isArray(attempt.items) &&
-      attempt.items.length > 0 && attempt.items.every(validateItem));
+      attempt.items.length > 0 && attempt.items.every(validateItem)) &&
+    (!Object.hasOwn(data, "reviews") || (isRecord(data.reviews) &&
+      mapValid(data.reviews.sections, validSchedule, id => validId(id) && id.startsWith("section-")) &&
+      mapValid(data.reviews.questions, validSchedule)));
+  const withReviews = value => Object.hasOwn(value, "reviews") ? value : { ...value, reviews: emptyReviews() };
   let data = fresh();
   let issue = "";
 
@@ -37,7 +44,7 @@
       const raw = window.localStorage.getItem(key);
       if (raw === null) return fresh();
       const parsed = JSON.parse(raw);
-      if (isValid(parsed)) return parsed;
+      if (isValid(parsed)) return withReviews(parsed);
       issue = "本地学习数据格式异常。可在学习记录中导入有效备份。";
     } catch {
       issue = "无法读取本地学习数据。请确认浏览器允许网站存储数据。";
@@ -74,7 +81,7 @@
     parseBackup(raw) {
       const candidate = JSON.parse(raw);
       if (!isValid(candidate)) throw new Error("备份格式不匹配。请选择由本工作站导出的 JSON 文件。");
-      return candidate;
+      return withReviews(candidate);
     },
     replace: write,
     key

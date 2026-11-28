@@ -191,6 +191,14 @@ details[open] > summary .caret { transform: rotate(90deg); }
 .section-review-points li:last-child { padding-bottom: 0; }
 .section-review-points strong { color: var(--teal-900); }
 .section-review-points p { margin: 2px 0 0; }
+.section-review-controls { display: grid; gap: 7px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--teal-50); }
+.section-review-controls > p { font-size: .88rem; }
+.review-schedule { display: grid; gap: 8px; }
+.review-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.review-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; border-top: 1px solid var(--line); padding: 10px 0; }
+.review-list li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.review-list p { font-size: .84rem; }
+.question-note-links { margin: 5px 0 8px; }
 .section-points { margin: 0; padding-inline-start: 1.2em; white-space: normal; }
 .section-points li + li { margin-top: 6px; }
 .section-points li::marker { color: var(--teal-700); }

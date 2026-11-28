@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { chapterGroups, chapterPriorities, textbookNotes, reviewReferences = {}, studyTopics: topics, studyQuestions: questions, quickQuestions, studyStore: store } = window;
+  const { chapterGroups, chapterPriorities, textbookNotes, reviewReferences = {}, studyTopics: topics, studyQuestions: questions, questionSections = {}, quickQuestions, studyStore: store } = window;
   const modules = [
     ["ask", "教材知识问答", "message", "输入问题，从本地知识库检索相关知识与解释。", "开始提问"],
     ["notes", "知识点整理", "book", "按教材章节浏览知识点，整理自己的学习笔记。", "浏览章节"],
@@ -9,7 +9,7 @@
     ["wrong", "错题复习", "rotate", "回顾答错的客观题，重新作答并标记掌握。", "复习错题"],
     ["study", "学习记录", "calendar", "每日打卡、记录学习总结，查看累积进度。", "查看记录"]
   ];
-  const pages = new Map([["home", "工作台"], ...modules.map(([key, label]) => [key, label])]);
+  const pages = new Map([["home", "工作台"], ["review", "今日复习"], ...modules.map(([key, label]) => [key, label])]);
   const chapterTitles = new Map(chapterGroups.flatMap(group => group.chapters));
   const priorityLabels = { core: "主线必看", reinforce: "重点巩固" };
   const priorityGroups = Object.entries(chapterPriorities).map(([key, ids]) => [key, new Set(ids)]);
@@ -27,6 +27,16 @@
     number: chapter === 35 ? "" : typeof chapter === "number" || chapter === "intro" ?
       `第${sectionNumbers[index]}节` : `附${chapter.split("-")[1]}-${index + 1}`
   })));
+  const sectionsById = new Map(textbookSections.map(section => [section.id, section]));
+  const questionsBySection = new Map();
+  for (const question of questions) {
+    if (question.type === "short") continue;
+    for (const id of questionSections[question.id] || []) {
+      if (!questionsBySection.has(id)) questionsBySection.set(id, []);
+      questionsBySection.get(id).push(question);
+    }
+  }
+  const reviewRatings = { forgot: "忘了", unsure: "有点模糊", confident: "熟练" };
   const typeNames = { single: "单选题", multiple: "多选题", truefalse: "判断题", short: "简答题" };
   const levelNames = { basic: "基础", medium: "进阶", advanced: "挑战" };
   const icons = {
@@ -62,6 +72,19 @@
   const timeLabel = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
   function dateKey(date = new Date()) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  }
+  function reviewDate(today, days) {
+    const date = new Date(today + "T12:00:00");
+    date.setDate(date.getDate() + days);
+    return dateKey(date);
+  }
+  function nextReview(previous, rating, today, kind) {
+    const step = rating === "confident"
+      ? Math.min(3, Math.max(1, (previous?.step || 0) + Number(!previous || previous.due <= today)))
+      : 0;
+    const intervals = kind === "sections" ? [0, 7, 14, 30] : [0, 3, 7, 14];
+    const days = step ? intervals[step] : rating === "unsure" ? 3 : 1;
+    return { last: today, due: reviewDate(today, days), step };
   }
   function chapterLabel(id) {
     const key = /^\d+$/.test(String(id)) ? Number(id) : id;
@@ -158,8 +181,51 @@
       <a class="button secondary block" href="#study/checkin">${icon("calendar")}${todayDone ? "查看今日打卡" : "今日打卡"}</a>
     </section>`;
   }
+  function reviewQueue() {
+    const { reviews, wrong } = store.data;
+    const sections = Object.entries(reviews.sections).flatMap(([id, plan]) => {
+      const section = sectionsById.get(id);
+      return section ? [{ title: section.title, chapter: section.chapter, href: "#notes/" + id, due: plan.due }] : [];
+    });
+    const questions = values(wrong).filter(item => !item.mastered).map(item => ({
+      title: item.prompt, chapter: item.chapter, href: "#wrong/" + item.id,
+      due: reviews.questions[item.id]?.due || dateKey(new Date(item.at))
+    }));
+    const today = dateKey();
+    const byDue = (a, b) => a.due.localeCompare(b.due);
+    return {
+      dueSections: sections.filter(item => item.due <= today).sort(byDue),
+      dueQuestions: questions.filter(item => item.due <= today).sort(byDue),
+      upcoming: [...sections, ...questions].filter(item => item.due > today).sort(byDue)
+    };
+  }
+  function reviewList(items, button) {
+    return `<ul class="review-list">${items.map(item => `<li>
+      <div><p class="muted">${escape(chapterLabel(item.chapter))} · <time datetime="${item.due}">${item.due}</time></p>
+        <strong>${escape(item.title)}</strong></div>
+      <a class="button outline" href="${escape(item.href)}">${button || (item.href.startsWith("#wrong/") ? "查看错题" : "阅读小节")}</a>
+    </li>`).join("")}</ul>`;
+  }
+  function review() {
+    const { dueSections, dueQuestions, upcoming } = reviewQueue();
+    return `${heading("今日复习", "按到期日复习小节和错题。阅读后标记熟悉程度，重练后按答题结果安排下次复习。")}
+      <div class="stack">
+        <section class="panel pad review-schedule">
+          <h2>到期小节 ${dueSections.length} 节</h2>
+          ${dueSections.length ? reviewList(dueSections, "阅读小节") : `<p class="muted">当前没有到期小节。阅读后可在小节底部标记熟悉程度。</p><a class="text-link" href="#notes">去读教材小节</a>`}
+        </section>
+        <section class="panel pad review-schedule">
+          <h2>到期错题 ${dueQuestions.length} 道</h2>
+          ${dueQuestions.length ? reviewList(dueQuestions, "练习错题") : `<p class="muted">当前没有到期错题。新错题会排到次日。</p><a class="text-link" href="#quiz">开始新练习</a>`}
+        </section>
+        ${upcoming.length ? `<details class="panel pad detail-drop">
+          <summary>接下来安排 · ${upcoming.length} 项</summary>${reviewList(upcoming)}
+        </details>` : ""}
+      </div>`;
+  }
   function home() {
     const data = stats();
+    const { dueSections, dueQuestions } = reviewQueue();
     return `<section class="hero">
       <div class="hero-image" aria-hidden="true"></div>
       <div class="hero-content">
@@ -180,6 +246,10 @@
         </div>
       </section>
       <aside class="home-rail">
+        <section class="panel compact-panel">
+          <h2>今日复习</h2><p>到期小节 ${dueSections.length} 节 · 到期错题 ${dueQuestions.length} 道</p>
+          <a class="button secondary block" href="#review">打开复习清单</a>
+        </section>
         ${progressCard(data)}
         <section class="panel compact-panel"><h2>教材与内容</h2>
           <p>逐节查看绪论、39 章和附录的复习笔记，共 ${textbookSections.length} 个条目。另有 ${questions.length} 道练习题。</p>
@@ -237,6 +307,18 @@
       <div class="actions"><button class="button primary" type="submit">保存笔记</button></div>
     </form>`;
   }
+  function sectionScheduleText(id) {
+    const plan = store.data.reviews.sections[id];
+    return plan ? `下次复习 ${plan.due}` : "标记熟悉程度后加入复习清单";
+  }
+  function sectionReviewControls(id) {
+    return `<div class="section-review-controls">
+      <p class="muted" data-review-status aria-live="polite">${sectionScheduleText(id)}</p>
+      <div class="actions">${Object.entries(reviewRatings).map(([value, label]) =>
+        `<button type="button" class="button outline" data-action="section-review" data-id="${id}" data-value="${value}">${label}</button>`).join("")}
+        <a class="text-link" href="#review">今日复习</a></div>
+    </div>`;
+  }
   function relatedNote(topic) {
     return `<details id="topic-${topic.id}" class="panel topic related-topic" ${anchor === topic.id ? "open" : ""}>
       <summary><span class="topic-label"><strong>${escape(topic.title)}</strong></span><span class="caret">${icon("chevron")}</span></summary>
@@ -270,6 +352,7 @@
           <ul>${references.map(([label, url]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`).join("")}</ul>
         </div>` : ""}
         ${related.length ? `<div class="related-notes"><h3>关联知识卡片</h3>${related.map(relatedNote).join("")}</div>` : ""}
+        ${sectionReviewControls(section.id)}
         ${noteForm(section.id, "我的本节笔记")}
       </div>
     </details>`;
@@ -374,10 +457,38 @@
       <div><dt>解析</dt><dd>${escape(item.explanation)}</dd></div></dl>
     </div>`;
   }
+  function sectionsForQuestion(item) {
+    return (questionSections[item.id] || []).map(id => sectionsById.get(id))
+      .filter(section => section && String(section.chapter) === String(item.chapter));
+  }
+  function questionNoteLinks(item) {
+    const sections = sectionsForQuestion(item);
+    const links = sections.map(section =>
+      `<a class="text-link" href="#notes/${section.id}" aria-label="回看${escape(section.title)}">${sections.length === 1 ? "回看知识点" : `回看${escape(section.title)}`}</a>`);
+    if (!links.length && textbookSections.some(section => String(section.chapter) === String(item.chapter))) {
+      links.push(`<a class="text-link" href="#notes/chapter-${escape(item.chapter)}">查看本章</a>`);
+    }
+    return links.length ? `<div class="actions question-note-links">${links.join("")}</div>` : "";
+  }
+  function questionAlternatives(item) {
+    return [...new Set(sectionsForQuestion(item).flatMap(section => questionsBySection.get(section.id) || []))]
+      .filter(question => question.id !== item.id);
+  }
+  function pickAlternative(item) {
+    const words = [...normalize(item.prompt + item.answerText)];
+    const pairs = new Set(words.slice(1).map((letter, index) => words[index] + letter));
+    const match = question => {
+      const text = normalize(question.prompt + question.answer.map(index => question.options[index]).join(" "));
+      return [...pairs].filter(pair => text.includes(pair)).length;
+    };
+    return shuffle(questionAlternatives(item)).map(question => ({ question, score: match(question) }))
+      .sort((a, b) => b.score - a.score)[0]?.question;
+  }
   function answerReview(items) {
     return items.map((item, index) => `<article class="panel pad review-card">
       <div class="chips">${badge(typeNames[item.type])}${badge(chapterLabel(item.chapter))}</div>
       <h3>${index + 1}. ${escape(item.prompt)}</h3>${feedback(item)}
+      ${item.type !== "short" && item.score < 1 ? questionNoteLinks(item) : ""}
     </article>`).join("");
   }
   function quizSession(session) {
@@ -445,23 +556,32 @@
       (filter === "" || item.mastered === (filter === "mastered")));
     if (!found.length) return empty("rotate", filter === "mastered" ? "没有符合条件的已掌握错题" : "当前没有待显示的错题",
       "练习中答错的客观题会自动保存在这里。", '<a class="button secondary" href="#quiz">进入练习</a>');
-    return found.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(item => `<article class="panel pad review-card">
+    return found.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(item => {
+      const active = retry?.id === item.id ? retry : null;
+      const plan = store.data.reviews.questions[item.id];
+      const variant = active?.question;
+      return `<article id="wrong-${escape(item.id)}" class="panel pad review-card">
       <div class="chips">${badge(chapterLabel(item.chapter))}${badge(typeNames[item.type])}
-        ${badge(item.mastered ? "已掌握" : `答错 ${item.count} 次`)}</div>
+        ${badge(item.mastered ? "已掌握" : `答错 ${item.count} 次`)}
+        ${plan && !item.mastered ? badge(`下次复习 ${plan.due}`) : ""}</div>
       <h2>${escape(item.prompt)}</h2>
-      ${retry?.id === item.id && !retry.result ? `<form class="stack-tight" data-form="retry" data-id="${escape(item.id)}">
-        ${questionInputs(item, "retry-answer")}
+      ${questionNoteLinks(item)}
+      ${variant ? `<h3>同小节练习 · ${escape(variant.prompt)}</h3>` : ""}
+      ${active && !active.result ? `<form class="stack-tight" data-form="retry" data-id="${escape(item.id)}">
+        ${questionInputs(variant || item, "retry-answer")}
         <div class="actions"><button class="button primary" type="submit">提交重练答案</button>
           <button class="button secondary" data-action="retry-cancel" data-id="${escape(item.id)}" type="button">取消</button></div>
       </form>` : `
-        ${retry?.id === item.id && retry.result ? feedback(retry.result) : `<details class="detail-drop">
+        ${active?.result ? feedback(active.result) : `<details class="detail-drop">
           <summary>查看上次错答与解析</summary>${feedback(item)}</details>`}
-        <div class="actions"><button class="button secondary" data-action="retry" data-id="${escape(item.id)}" type="button">重新练习</button>
+        <div class="actions"><button class="button secondary" data-action="retry" data-id="${escape(item.id)}" type="button">重练原题</button>
+          ${questionAlternatives(item).length ? `<button class="button outline" data-action="retry" data-id="${escape(item.id)}" data-value="variant" type="button">同小节换题</button>` : ""}
           <button class="button ${item.mastered ? "outline" : "primary"}" data-action="wrong-master" data-id="${escape(item.id)}" type="button">${item.mastered ? "恢复待复习" : "标记已掌握"}</button></div>`}
-    </article>`).join("");
+    </article>`;
+    }).join("");
   }
   function wrong() {
-    return `${heading("错题复习", "查看练习中答错的客观题。重新作答后，可将理解的题目标记为已掌握。")}
+    return `${heading("错题复习", "可回看教材小节、重练原题或换一道同小节的题。作答后会更新复习日期。")}
       <div class="panel pad filters">
         <label class="field grow">教材章节<select id="wrong-chapter">${chapterOptions(state.wrong.chapter)}</select></label>
         <label class="field">复习状态<select id="wrong-filter">
@@ -522,9 +642,10 @@
       </dialog>`;
   }
 
-  const renders = { home, ask, notes, memory, quiz, wrong, study };
+  const renders = { home, review, ask, notes, memory, quiz, wrong, study };
   const main = $("#main");
   $("#nav").innerHTML = `<a href="#home" data-page="home">${icon("home")}工作台</a>
+    <a href="#review" data-page="review">${icon("clock")}今日复习</a>
     <div class="nav-label">学习模块</div>${modules.map(([id, label, symbol]) =>
       `<a href="#${id}" data-page="${id}">${icon(symbol)}${label}</a>`).join("")}`;
   document.querySelectorAll("[data-icon]").forEach(element => { element.innerHTML = icon(element.dataset.icon); });
@@ -552,14 +673,20 @@
     current = pages.has(page) ? page : "home";
     anchor = target;
     if (current === "notes" && target) {
-      const chapter = topicsById.get(target)?.chapter ?? textbookSections.find(section => section.id === target)?.chapter;
+      const chapter = topicsById.get(target)?.chapter ?? sectionsById.get(target)?.chapter ??
+        [...chapterTitles.keys()].find(id => target === "chapter-" + id);
       if (chapter !== undefined) state.notes = { chapter: String(chapter), query: "" };
+    }
+    if (current === "wrong" && Object.hasOwn(store.data.wrong, target)) {
+      const item = store.data.wrong[target];
+      state.wrong = { chapter: String(item.chapter), filter: item.mastered ? "mastered" : "pending", retry: null };
     }
     renderPage();
     toggleMenu(false);
     if (focus) main.focus({ preventScroll: true });
     const destination = current === "notes" ? document.getElementById("topic-" + anchor) || document.getElementById(anchor) :
-      current === "study" && ["checkin", "backup"].includes(anchor) ? document.getElementById(anchor) : null;
+      current === "study" && ["checkin", "backup"].includes(anchor) ? document.getElementById(anchor) :
+      current === "wrong" && anchor ? document.getElementById("wrong-" + anchor) : null;
     if (destination) {
       destination.scrollIntoView({ block: "start" });
       if (focus) {
@@ -605,6 +732,7 @@
   function saveWrong(data, item, at) {
     const previous = data.wrong[item.id];
     data.wrong[item.id] = { ...item, at, count: (previous?.count || 0) + 1, mastered: false };
+    data.reviews.questions[item.id] = nextReview(null, "forgot", dateKey(new Date(at)), "questions");
   }
   function finishQuiz(form) {
     const session = state.quiz.session;
@@ -623,7 +751,13 @@
     session.result = result;
     save(data => {
       data.attempts.push(result);
-      items.filter(item => item.type !== "short" && item.score < 1).forEach(item => saveWrong(data, item, result.at));
+      for (const item of items) {
+        if (item.type === "short") continue;
+        if (item.score < 1) saveWrong(data, item, result.at);
+        else if (data.wrong[item.id] && !data.wrong[item.id].mastered) {
+          data.reviews.questions[item.id] = nextReview(data.reviews.questions[item.id], "confident", dateKey(new Date(result.at)), "questions");
+        }
+      }
     }, "练习结果已保存。");
     renderPage();
     main.focus({ preventScroll: true });
@@ -680,6 +814,14 @@
 
   const actionHandlers = {
     quick: button => updateAsk(button.dataset.value),
+    "section-review"(button) {
+      const { id, value } = button.dataset;
+      const today = dateKey();
+      save(data => {
+        data.reviews.sections[id] = nextReview(data.reviews.sections[id], value, today, "sections");
+      }, "小节复习日期已更新。");
+      button.closest(".section-review-controls").querySelector("[data-review-status]").textContent = sectionScheduleText(id);
+    },
     favorite(button) {
       const { id } = button.dataset;
       const next = !store.data.favorites[id];
@@ -701,7 +843,10 @@
       window.scrollTo(0, 0);
     },
     retry(button) {
-      state.wrong.retry = { id: button.dataset.id };
+      const { id, value } = button.dataset;
+      const item = store.data.wrong[id];
+      if (!item) return;
+      state.wrong.retry = { id, question: value === "variant" ? pickAlternative(item) : null };
       updateRegion("#wrong-results", wrongResults(), button);
       $("#wrong-results [name='retry-answer']")?.focus({ preventScroll: true });
     },
@@ -712,7 +857,12 @@
     "wrong-master"(button) {
       const { id } = button.dataset;
       const mastered = !store.data.wrong[id].mastered;
-      save(data => { if (data.wrong[id]) data.wrong[id].mastered = mastered; }, mastered ? "错题已标记为掌握。" : "错题已恢复为待复习。");
+      save(data => {
+        if (data.wrong[id]) {
+          data.wrong[id].mastered = mastered;
+          delete data.reviews.questions[id];
+        }
+      }, mastered ? "错题已标记为掌握。" : "错题已恢复为待复习。");
       state.wrong.retry = null;
       updateRegion("#wrong-results", wrongResults(), button);
     },
@@ -784,11 +934,19 @@
       save(data => { if (text) data.notes[form.dataset.id] = text; else delete data.notes[form.dataset.id]; }, "学习笔记已保存。");
     } else if (form.dataset.form === "retry") {
       const item = store.data.wrong[form.dataset.id];
-      if (!item) return;
+      const active = state.wrong.retry;
+      if (!item || active?.id !== item.id || active.result) return;
       if (!fields.has("retry-answer")) { notify("请先选择答案。"); return; }
-      const result = grade(item, fields, "retry-answer");
-      if (result.score < 1) save(data => { saveWrong(data, result, new Date().toISOString()); }, "已更新错题记录。");
-      state.wrong.retry = { id: item.id, result };
+      const result = grade(active.question || item, fields, "retry-answer");
+      const now = new Date();
+      const rating = result.score === 1 ? "confident" : "forgot";
+      save(data => {
+        if (result.score < 1) saveWrong(data, result, now.toISOString());
+        if (data.wrong[item.id] && !data.wrong[item.id].mastered && (result.score === 1 || result.id !== item.id)) {
+          data.reviews.questions[item.id] = nextReview(data.reviews.questions[item.id], rating, dateKey(now), "questions");
+        }
+      }, result.score === 1 ? "本次重练正确，复习安排已更新。" : "已记录错题并更新复习安排。");
+      state.wrong.retry = { ...active, result };
       $("#wrong-results").innerHTML = wrongResults();
       [...$("#wrong-results").querySelectorAll("[data-action='retry']")].find(button => button.dataset.id === item.id)?.focus({ preventScroll: true });
     }
