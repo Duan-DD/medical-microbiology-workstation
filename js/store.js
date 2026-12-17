@@ -36,54 +36,96 @@
       mapValid(data.reviews.sections, validSchedule, id => validId(id) && id.startsWith("section-")) &&
       mapValid(data.reviews.questions, validSchedule)));
   const withReviews = value => Object.hasOwn(value, "reviews") ? value : { ...value, reviews: emptyReviews() };
-  let data = fresh();
-  let issue = "";
-
   function read() {
+    let raw;
     try {
-      const raw = window.localStorage.getItem(key);
-      if (raw === null) return fresh();
-      const parsed = JSON.parse(raw);
-      if (isValid(parsed)) return withReviews(parsed);
-      issue = "本地学习数据格式异常。可在学习记录中导入有效备份。";
+      raw = window.localStorage.getItem(key);
     } catch {
-      issue = "无法读取本地学习数据。请确认浏览器允许网站存储数据。";
+      return { issue: "浏览器无法读取学习记录。请检查本站的存储权限。" };
     }
-    return null;
+    if (raw === null) return { value: fresh(), hasSaved: false, issue: "" };
+    try {
+      const parsed = JSON.parse(raw);
+      if (isValid(parsed)) return { value: withReviews(parsed), hasSaved: true, issue: "" };
+    } catch {
+      // Keep an unreadable value available for recovery until a backup is explicitly imported.
+    }
+    return { issue: "本机记录暂时无法解析，原记录已保留。可在数据备份中导入一份有效备份。" };
   }
 
-  function write(next) {
+  const initial = read();
+  let baseline = initial.value || fresh();
+  let data = baseline;
+  let issue = initial.issue;
+  let hasSaved = Boolean(initial.hasSaved);
+  let replacement = null;
+  const edits = [];
+  const hasPending = () => Boolean(replacement || edits.length);
+
+  function refresh() {
+    if (hasPending()) return;
+    const latest = read();
+    issue = latest.issue;
+    if (latest.value) {
+      data = baseline = latest.value;
+      hasSaved = latest.hasSaved;
+    }
+  }
+
+  function savePending() {
+    const latest = read();
+    if (latest.value) {
+      baseline = latest.value;
+      hasSaved = latest.hasSaved;
+    }
+    const next = JSON.parse(JSON.stringify(replacement || baseline));
+    edits.forEach(change => change(next));
+    data = next;
+    if (latest.issue && !replacement) {
+      issue = latest.issue + " 本次改动暂存在当前页面。";
+      return false;
+    }
     try {
       window.localStorage.setItem(key, JSON.stringify(next));
-      issue = "";
-    } catch {
-      issue = "浏览器未能保存数据。当前更改仍可通过 JSON 导出，请及时备份。";
+    } catch (error) {
+      issue = error.name === "QuotaExceededError"
+        ? "浏览器的站点存储空间不足，改动暂存在当前页面。"
+        : "浏览器未能保存改动，改动暂存在当前页面。";
+      return false;
     }
-    data = next;
-    return !issue;
+    baseline = next;
+    hasSaved = true;
+    replacement = null;
+    edits.length = 0;
+    issue = "";
+    return true;
   }
-
-  data = read() || data;
 
   window.studyStore = {
     get data() { return data; },
     get issue() { return issue; },
+    get hasSaved() { return hasSaved; },
+    get hasPending() { return hasPending(); },
     update(change) {
-      const base = issue ? data : (read() || data);
-      const next = JSON.parse(JSON.stringify(base));
-      change(next);
-      return write(next);
+      edits.push(change);
+      return savePending();
     },
-    refresh() {
-      const latest = read();
-      if (latest) data = latest;
+    retry() {
+      if (hasPending()) return savePending();
+      refresh();
+      return !issue;
     },
+    refresh,
     parseBackup(raw) {
       const candidate = JSON.parse(raw);
       if (!isValid(candidate)) throw new Error("备份格式不匹配。请选择由本工作站导出的 JSON 文件。");
       return withReviews(candidate);
     },
-    replace: write,
+    replace(candidate) {
+      replacement = withReviews(candidate);
+      edits.length = 0;
+      return savePending();
+    },
     key
   };
 })();

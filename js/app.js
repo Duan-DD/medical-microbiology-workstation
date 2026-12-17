@@ -136,6 +136,59 @@
   let current = "home";
   let anchor = "";
   let noticeTimer;
+  const storageManager = navigator.storage;
+  let protection = typeof storageManager?.persist === "function" ? "available" : "unsupported";
+  const protectionMessages = {
+    available: "可以请浏览器优先保留本站的学习记录。",
+    requesting: "正在请求浏览器保留学习记录。",
+    granted: "浏览器已允许优先保留本站记录。",
+    declined: "浏览器暂未允许长期保留。本站仍使用当前浏览器自动保存。",
+    unsupported: "当前浏览器使用普通的本机存储。"
+  };
+
+  function showStorageStatus() {
+    const label = store.hasPending ? "有改动尚未保存" : store.issue ? "本机记录读取异常" :
+      store.hasSaved ? "记录已保存到本浏览器" : "此浏览器暂无学习记录";
+    $("#storage-status").textContent = label;
+    const backupStatus = $("#backup-storage-status");
+    if (backupStatus) backupStatus.textContent = label;
+    const notice = $("#storage-error");
+    notice.hidden = !store.issue;
+    notice.querySelector("p").textContent = store.issue;
+    notice.querySelector("[data-action='retry-storage']").textContent = store.hasPending ? "重试保存" : "重新读取";
+    notice.querySelector("[data-action='export']").hidden = !store.hasPending;
+  }
+  function showProtectionStatus() {
+    const status = $("#storage-protection-status");
+    if (!status) return;
+    status.textContent = protectionMessages[protection];
+    const button = $("[data-action='retain-storage']");
+    button.hidden = ["granted", "unsupported"].includes(protection);
+    button.disabled = protection === "requesting";
+  }
+  async function checkProtection() {
+    if (typeof storageManager?.persisted !== "function") return;
+    try {
+      const persisted = await storageManager.persisted();
+      if (persisted && protection === "available") {
+        protection = "granted";
+        showProtectionStatus();
+      }
+    } catch {
+      // Browsers can decline to report this setting.
+    }
+  }
+  async function requestProtection() {
+    protection = "requesting";
+    showProtectionStatus();
+    try {
+      protection = await storageManager.persist() ? "granted" : "declined";
+    } catch {
+      protection = "declined";
+    }
+    showProtectionStatus();
+    notify(protectionMessages[protection]);
+  }
 
   function notify(message) {
     $("#notice").textContent = message;
@@ -145,6 +198,7 @@
   }
   function save(change, message) {
     const saved = store.update(change);
+    showStorageStatus();
     notify(saved ? message : store.issue);
     return saved;
   }
@@ -625,8 +679,11 @@
       </section>
       <section class="panel pad study-section" id="backup">
         <h2>数据备份</h2>
-        <p class="muted">学习进度、笔记、错题、打卡和练习均保存在当前浏览器。换浏览器、设备或访问地址时，请导出后在新环境导入。数据不会自动同步。</p>
+        <p id="backup-storage-status" aria-live="polite"></p>
+        <p class="muted">平时用同一设备、同一浏览器和同一网址，关闭后重新打开即可继续。无痕窗口关闭或清除站点数据后，本机记录可能消失。换设备、浏览器或网址时，可用 JSON 迁移。</p>
+        <p id="storage-protection-status" class="muted" aria-live="polite"></p>
         <div class="actions">
+          <button class="button outline" type="button" data-action="retain-storage" hidden>开启长期保留</button>
           <button class="button primary" type="button" data-action="export">${icon("download")}导出 JSON</button>
           <button class="button secondary" type="button" data-action="choose-backup">${icon("upload")}导入 JSON</button>
           <input id="backup-file" type="file" accept=".json,application/json" hidden>
@@ -661,8 +718,13 @@
       if (link.dataset.page === current) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
-    const warning = store.issue ? `<div class="info-bar">${icon("info")}${escape(store.issue)}</div>` : "";
-    main.innerHTML = warning + renders[current]();
+    main.innerHTML = `<div id="storage-error" class="info-bar" role="status" hidden>
+      ${icon("info")}<div class="stack-tight"><p></p><div class="actions">
+        <button type="button" class="button outline" data-action="retry-storage">重试保存</button>
+        <button type="button" class="button outline" data-action="export">备份当前改动</button>
+      </div></div></div>` + renders[current]();
+    showStorageStatus();
+    showProtectionStatus();
     if (current === "quiz") {
       if ($("#quiz-settings")) updatePool();
       else if ($("#quiz-answer")) restoreDrafts();
@@ -866,6 +928,14 @@
       state.wrong.retry = null;
       updateRegion("#wrong-results", wrongResults(), button);
     },
+    "retry-storage"() {
+      const wasPending = store.hasPending;
+      const saved = store.retry();
+      if (saved && !wasPending) renderPage();
+      else showStorageStatus();
+      notify(saved ? wasPending ? "学习记录已保存。" : "已重新读取本机记录。" : store.issue);
+    },
+    "retain-storage": requestProtection,
     export: exportData,
     "choose-backup": () => $("#backup-file").click()
   };
@@ -926,12 +996,14 @@
       const content = String(fields.get("content")).trim();
       const summary = String(fields.get("summary")).trim();
       if (!content) { notify("请填写今天的学习内容。"); form.elements.content.focus(); return; }
-      save(data => { data.checkins[dateKey()] = { content, summary }; }, "今日学习记录已保存。");
+      const day = dateKey();
+      save(data => { data.checkins[day] = { content, summary }; }, "今日学习记录已保存。");
       renderPage();
       $("#checkin-form button").focus({ preventScroll: true });
     } else if (form.dataset.form === "note") {
       const text = String(fields.get("note")).trim();
-      save(data => { if (text) data.notes[form.dataset.id] = text; else delete data.notes[form.dataset.id]; }, "学习笔记已保存。");
+      const { id } = form.dataset;
+      save(data => { if (text) data.notes[id] = text; else delete data.notes[id]; }, "学习笔记已保存。");
     } else if (form.dataset.form === "retry") {
       const item = store.data.wrong[form.dataset.id];
       const active = state.wrong.retry;
@@ -970,6 +1042,8 @@
     if (event.key !== null && event.key !== store.key) return;
     store.refresh();
     if (current === "home") renderPage();
+    else showStorageStatus();
   });
   go();
+  checkProtection();
 })();
