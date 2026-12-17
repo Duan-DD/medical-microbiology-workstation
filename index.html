@@ -7,14 +7,14 @@
   <meta name="description" content="医学微生物学本科课程学习工作站，支持知识检索、章节笔记、背诵、练习、错题和学习打卡。">
   <title>医学微生物学 AI 智能学习工作站</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
   <script defer src="./data/chapters.js?v=4"></script>
   <script defer src="./data/topics.js?v=5"></script>
   <script defer src="./data/section-notes.js?v=9"></script>
   <script defer src="./data/questions.js?v=4"></script>
   <script defer src="./data/question-sections.js?v=1"></script>
   <script defer src="./js/store.js?v=3"></script>
-  <script defer src="./js/app.js?v=10"></script>
+  <script defer src="./js/app.js?v=11"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到内容</a>
@@ -26,6 +26,7 @@
     <nav id="nav" aria-label="工作站导航"></nav>
     <div class="sidebar-bottom">
       <a href="#study/backup"><span data-icon="database"></span>数据备份</a>
+      <button id="exit-check" type="button" aria-haspopup="dialog"><span data-icon="check"></span>退出前检查</button>
       <p><span class="local-dot"></span><span id="storage-status">学习数据存于本浏览器</span></p>
     </div>
   </aside>
@@ -46,6 +47,18 @@
       <span>本科课程学习项目 · <a href="https://search.megbook.com.tw/mall/detail.jsp?proID=4018030" target="_blank" rel="noopener noreferrer">教材公开目录</a></span>
     </footer>
   </div>
+  <dialog id="exit-dialog" aria-labelledby="exit-title">
+    <div class="stack-tight">
+      <h2 id="exit-title">退出前检查</h2>
+      <p id="exit-status" aria-live="polite"></p>
+      <p id="exit-drafts" class="muted" hidden>当前有未提交的笔记、打卡或答题。请先继续学习并保存或交卷，再退出。</p>
+      <form method="dialog" class="actions">
+        <button id="exit-retry" class="button outline" type="button" hidden>重试保存</button>
+        <button id="exit-export" class="button secondary" type="button">导出 JSON</button>
+        <button class="button primary" type="submit" autofocus>继续学习</button>
+      </form>
+    </div>
+  </dialog>
   <div id="notice" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">请启用 JavaScript 以使用学习工作站。</p></noscript>
 </body>

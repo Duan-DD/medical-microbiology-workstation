@@ -847,6 +847,28 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     notify("已导出学习备份。");
   }
+  function hasUnsubmittedWork() {
+    const { session } = state.quiz;
+    const fields = main.querySelectorAll('form[data-form="note"] textarea, #checkin-form input, #checkin-form textarea');
+    return Boolean(session && !session.result && session.drafts.size) ||
+      [...fields].some(field => field.value.trim() !== field.defaultValue.trim()) ||
+      Boolean(main.querySelector('form[data-form="retry"] input:checked'));
+  }
+  function showExitStatus() {
+    $("#exit-status").textContent = store.issue || (store.hasSaved
+      ? "已保存的学习记录会留在当前浏览器。下次打开即可继续。"
+      : "当前浏览器暂无已保存的学习记录。");
+    $("#exit-drafts").hidden = !hasUnsubmittedWork();
+    $("#exit-retry").hidden = !store.hasPending;
+  }
+  function retryStorage() {
+    const wasPending = store.hasPending;
+    const saved = store.retry();
+    if (saved && !wasPending) renderPage();
+    else showStorageStatus();
+    const success = wasPending ? "学习记录已保存。" : "已重新读取本机记录。";
+    notify(saved ? success : store.issue);
+  }
   async function prepareImport(input) {
     const file = input.files[0];
     if (!file) return;
@@ -928,13 +950,7 @@
       state.wrong.retry = null;
       updateRegion("#wrong-results", wrongResults(), button);
     },
-    "retry-storage"() {
-      const wasPending = store.hasPending;
-      const saved = store.retry();
-      if (saved && !wasPending) renderPage();
-      else showStorageStatus();
-      notify(saved ? wasPending ? "学习记录已保存。" : "已重新读取本机记录。" : store.issue);
-    },
+    "retry-storage": retryStorage,
     "retain-storage": requestProtection,
     export: exportData,
     "choose-backup": () => $("#backup-file").click()
@@ -1004,6 +1020,7 @@
       const text = String(fields.get("note")).trim();
       const { id } = form.dataset;
       save(data => { if (text) data.notes[id] = text; else delete data.notes[id]; }, "学习笔记已保存。");
+      form.elements.note.defaultValue = text;
     } else if (form.dataset.form === "retry") {
       const item = store.data.wrong[form.dataset.id];
       const active = state.wrong.retry;
@@ -1026,8 +1043,18 @@
 
   $("#menu").addEventListener("click", () => toggleMenu(!document.body.classList.contains("nav-open")));
   $("#scrim").addEventListener("click", () => { toggleMenu(false); $("#menu").focus(); });
+  $("#exit-check").addEventListener("click", () => {
+    showExitStatus();
+    $("#exit-dialog").showModal();
+  });
+  $("#exit-export").addEventListener("click", exportData);
+  $("#exit-retry").addEventListener("click", () => {
+    retryStorage();
+    showExitStatus();
+    if (!store.hasPending) $("#exit-dialog button[type='submit']").focus();
+  });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+    if (event.key === "Escape" && !$("#exit-dialog").open && document.body.classList.contains("nav-open")) {
       toggleMenu(false);
       $("#menu").focus();
     }
@@ -1038,6 +1065,10 @@
     if (link?.hash && link.hash === location.hash) { event.preventDefault(); go(true); }
   });
   window.addEventListener("hashchange", () => go(true));
+  window.addEventListener("beforeunload", event => {
+    event.preventDefault();
+    event.returnValue = true;
+  });
   window.addEventListener("storage", event => {
     if (event.key !== null && event.key !== store.key) return;
     store.refresh();

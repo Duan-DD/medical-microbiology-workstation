@@ -47,14 +47,15 @@ small { font-size: .82rem; }
 .brand strong { font-size: 1.08rem; letter-spacing: .025em; }
 .brand small { color: var(--teal-300); letter-spacing: .015em; }
 .sidebar nav { display: grid; gap: 4px; border-top: 1px solid #ffffff25; padding-top: 20px; }
-.sidebar nav a, .sidebar-bottom a { display: flex; align-items: center; gap: 12px; padding: 10px 13px; min-height: 46px; border-radius: 8px; font-size: .92rem; color: #E6F4F0; border: 1px solid transparent; }
-.sidebar nav a svg, .sidebar-bottom a svg { width: 19px; height: 19px; color: var(--teal-300); }
-.sidebar nav a:hover, .sidebar-bottom a:hover { background: #ffffff14; color: var(--white); }
+.sidebar nav a, .sidebar-bottom a, .sidebar-bottom button { display: flex; align-items: center; gap: 12px; padding: 10px 13px; min-height: 46px; border-radius: 8px; font-size: .92rem; color: #E6F4F0; border: 1px solid transparent; }
+.sidebar nav a svg, .sidebar-bottom svg { width: 19px; height: 19px; color: var(--teal-300); }
+.sidebar nav a:hover, .sidebar-bottom a:hover, .sidebar-bottom button:hover { background: #ffffff14; color: var(--white); }
 .sidebar nav a[aria-current] { background: #ffffff23; border-color: #ffffff21; font-weight: 700; color: var(--white); }
 .sidebar nav a[aria-current] svg { color: var(--white); }
 .nav-label { color: var(--teal-300); font-size: .78rem; margin: 17px 12px 6px; letter-spacing: .09em; }
 .sidebar-bottom { margin-top: auto; padding-top: 19px; }
 .sidebar-bottom a { border-top: 1px solid #ffffff29; border-radius: 0 0 8px 8px; }
+.sidebar-bottom button { width: 100%; background: transparent; text-align: left; }
 .sidebar-bottom p { color: var(--teal-300); font-size: .75rem; display: flex; align-items: center; gap: 8px; padding: 8px 13px 0; }
 .local-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-400); }
 .workspace { margin-left: var(--sidebar-width); min-height: 100vh; display: flex; flex-direction: column; }
