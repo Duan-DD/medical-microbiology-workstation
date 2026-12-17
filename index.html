@@ -14,7 +14,7 @@
   <script defer src="./data/questions.js?v=4"></script>
   <script defer src="./data/question-sections.js?v=1"></script>
   <script defer src="./js/store.js?v=3"></script>
-  <script defer src="./js/app.js?v=11"></script>
+  <script defer src="./js/app.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到内容</a>
@@ -51,12 +51,11 @@
     <div class="stack-tight">
       <h2 id="exit-title">退出前检查</h2>
       <p id="exit-status" aria-live="polite"></p>
-      <p id="exit-drafts" class="muted" hidden>当前有未提交的笔记、打卡或答题。请先继续学习并保存或交卷，再退出。</p>
-      <form method="dialog" class="actions">
-        <button id="exit-retry" class="button outline" type="button" hidden>重试保存</button>
+      <p id="exit-drafts" class="muted" hidden></p>
+      <div class="actions">
         <button id="exit-export" class="button secondary" type="button">导出 JSON</button>
-        <button class="button primary" type="submit" autofocus>继续学习</button>
-      </form>
+        <button id="exit-save" class="button primary" type="button" autofocus>保存当前数据</button>
+      </div>
     </div>
   </dialog>
   <div id="notice" class="toast" role="status" aria-live="polite"></div>

@@ -835,8 +835,8 @@
     const fallback = controls.find(next => next.dataset.id === id);
     (replacement || fallback || region.closest("main").querySelector("select"))?.focus({ preventScroll: true });
   }
-  function exportData() {
-    const blob = new Blob([JSON.stringify(store.data, null, 2)], { type: "application/json" });
+  function exportData(data = store.data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.download = `微生物学学习备份-${dateKey()}.json`;
@@ -847,19 +847,65 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     notify("已导出学习备份。");
   }
-  function hasUnsubmittedWork() {
+  function readCheckin(form) {
+    const { content, summary } = form.elements;
+    return { content: content.value.trim(), summary: summary.value.trim() };
+  }
+  function setNote(data, id, text) {
+    if (text) data.notes[id] = text;
+    else delete data.notes[id];
+  }
+  function currentEdits() {
+    const notes = [...main.querySelectorAll('form[data-form="note"] textarea')]
+      .filter(field => field.value.trim() !== field.defaultValue.trim())
+      .map(field => ({ field, id: field.form.dataset.id, text: field.value.trim() }));
+    const form = $("#checkin-form");
+    const checkin = form && [...form.querySelectorAll("input, textarea")]
+      .some(field => field.value.trim() !== field.defaultValue.trim()) ? readCheckin(form) : null;
+    const day = dateKey();
+    return {
+      notes,
+      checkin,
+      apply(data) {
+        for (const { id, text } of notes) setNote(data, id, text);
+        if (checkin?.content) data.checkins[day] = checkin;
+      }
+    };
+  }
+  function exitDraftMessage(edits) {
     const { session } = state.quiz;
-    const fields = main.querySelectorAll('form[data-form="note"] textarea, #checkin-form input, #checkin-form textarea');
-    return Boolean(session && !session.result && session.drafts.size) ||
-      [...fields].some(field => field.value.trim() !== field.defaultValue.trim()) ||
-      Boolean(main.querySelector('form[data-form="retry"] input:checked'));
+    const messages = [];
+    if (edits.notes.length || edits.checkin?.content) messages.push("当前修改的笔记和已填好学习内容的打卡可以一并保存或导出。");
+    if (edits.checkin && !edits.checkin.content) messages.push("请填写今日学习内容，再保存打卡。");
+    if ((session && !session.result && session.drafts.size) || main.querySelector('form[data-form="retry"] input:checked')) {
+      messages.push("未提交的答题请先交卷或提交重练答案。");
+    }
+    return messages.join(" ");
   }
   function showExitStatus() {
     $("#exit-status").textContent = store.issue || (store.hasSaved
       ? "已保存的学习记录会留在当前浏览器。下次打开即可继续。"
       : "当前浏览器暂无已保存的学习记录。");
-    $("#exit-drafts").hidden = !hasUnsubmittedWork();
-    $("#exit-retry").hidden = !store.hasPending;
+    const draftMessage = exitDraftMessage(currentEdits());
+    $("#exit-drafts").textContent = draftMessage;
+    $("#exit-drafts").hidden = !draftMessage;
+  }
+  function saveOnExit() {
+    const edits = currentEdits();
+    const saved = save(edits.apply, "当前学习数据已保存到本浏览器。");
+    if (!saved) {
+      showExitStatus();
+      return;
+    }
+    for (const { field, text } of edits.notes) field.defaultValue = text;
+    if (edits.checkin?.content) renderPage();
+    $("#exit-dialog").close();
+  }
+  function exportOnExit() {
+    const snapshot = JSON.parse(JSON.stringify(store.data));
+    currentEdits().apply(snapshot);
+    exportData(snapshot);
+    $("#exit-dialog").close();
   }
   function retryStorage() {
     const wasPending = store.hasPending;
@@ -952,7 +998,7 @@
     },
     "retry-storage": retryStorage,
     "retain-storage": requestProtection,
-    export: exportData,
+    export: () => exportData(),
     "choose-backup": () => $("#backup-file").click()
   };
   main.addEventListener("click", event => {
@@ -1009,17 +1055,16 @@
       collectDrafts(form);
       finishQuiz(form);
     } else if (form.id === "checkin-form") {
-      const content = String(fields.get("content")).trim();
-      const summary = String(fields.get("summary")).trim();
-      if (!content) { notify("请填写今天的学习内容。"); form.elements.content.focus(); return; }
+      const checkin = readCheckin(form);
+      if (!checkin.content) { notify("请填写今天的学习内容。"); form.elements.content.focus(); return; }
       const day = dateKey();
-      save(data => { data.checkins[day] = { content, summary }; }, "今日学习记录已保存。");
+      save(data => { data.checkins[day] = checkin; }, "今日学习记录已保存。");
       renderPage();
       $("#checkin-form button").focus({ preventScroll: true });
     } else if (form.dataset.form === "note") {
       const text = String(fields.get("note")).trim();
       const { id } = form.dataset;
-      save(data => { if (text) data.notes[id] = text; else delete data.notes[id]; }, "学习笔记已保存。");
+      save(data => setNote(data, id, text), "学习笔记已保存。");
       form.elements.note.defaultValue = text;
     } else if (form.dataset.form === "retry") {
       const item = store.data.wrong[form.dataset.id];
@@ -1047,11 +1092,10 @@
     showExitStatus();
     $("#exit-dialog").showModal();
   });
-  $("#exit-export").addEventListener("click", exportData);
-  $("#exit-retry").addEventListener("click", () => {
-    retryStorage();
-    showExitStatus();
-    if (!store.hasPending) $("#exit-dialog button[type='submit']").focus();
+  $("#exit-save").addEventListener("click", saveOnExit);
+  $("#exit-export").addEventListener("click", exportOnExit);
+  $("#exit-dialog").addEventListener("click", event => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !$("#exit-dialog").open && document.body.classList.contains("nav-open")) {
